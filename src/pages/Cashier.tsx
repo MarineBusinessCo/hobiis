@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, DollarSign, Calendar } from "lucide-react";
+import { Loader2, DollarSign, Calendar, Printer } from "lucide-react";
 
 const Cashier = () => {
   const [user, setUser] = useState<any>(null);
@@ -136,6 +136,148 @@ const Cashier = () => {
       hour: "2-digit",
       minute: "2-digit",
     });
+  };
+
+  const handlePrint = (transaction: any) => {
+    const printWindow = window.open('', '', 'width=300,height=600');
+    if (!printWindow) return;
+
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Struk - ${transaction.service_name}</title>
+        <style>
+          @media print {
+            @page { margin: 0; size: 80mm auto; }
+          }
+          body {
+            font-family: 'Courier New', monospace;
+            width: 80mm;
+            margin: 0;
+            padding: 10mm;
+            font-size: 12px;
+            line-height: 1.4;
+          }
+          .header {
+            text-align: center;
+            margin-bottom: 10px;
+            border-bottom: 2px dashed #000;
+            padding-bottom: 10px;
+          }
+          .header h2 {
+            margin: 0;
+            font-size: 18px;
+          }
+          .header p {
+            margin: 2px 0;
+            font-size: 10px;
+          }
+          .content {
+            margin: 10px 0;
+          }
+          .row {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+          }
+          .bold {
+            font-weight: bold;
+          }
+          .total {
+            border-top: 2px dashed #000;
+            border-bottom: 2px dashed #000;
+            padding: 10px 0;
+            margin: 10px 0;
+            font-size: 16px;
+            font-weight: bold;
+          }
+          .footer {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 11px;
+            border-top: 2px dashed #000;
+            padding-top: 10px;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <h2>Klinik Sehat Harmoni</h2>
+          <p>Jl. Sehat Sejahtera No. 123</p>
+          <p>Jakarta Selatan</p>
+          <p>Telp: +62 812-3456-7890</p>
+        </div>
+        
+        <div class="content">
+          <div class="row">
+            <span>Tanggal:</span>
+            <span>${formatDate(transaction.created_at)}</span>
+          </div>
+          <div class="row">
+            <span>No. Trans:</span>
+            <span>${transaction.id.slice(0, 8)}</span>
+          </div>
+          ${transaction.customer_name ? `
+          <div class="row">
+            <span>Pasien:</span>
+            <span>${transaction.customer_name}</span>
+          </div>
+          ` : ''}
+          ${transaction.customer_phone ? `
+          <div class="row">
+            <span>Telepon:</span>
+            <span>${transaction.customer_phone}</span>
+          </div>
+          ` : ''}
+        </div>
+
+        <div class="content">
+          <div class="row bold">
+            <span>Layanan</span>
+            <span>Harga</span>
+          </div>
+          <div class="row">
+            <span>${transaction.service_name}</span>
+            <span>${formatPrice(transaction.price)}</span>
+          </div>
+        </div>
+
+        <div class="total">
+          <div class="row">
+            <span>TOTAL</span>
+            <span>${formatPrice(transaction.price)}</span>
+          </div>
+          <div class="row">
+            <span>Pembayaran</span>
+            <span>${transaction.payment_method === 'cash' ? 'Tunai' : 
+                     transaction.payment_method === 'transfer' ? 'Transfer' :
+                     transaction.payment_method === 'qris' ? 'QRIS' : 'Debit'}</span>
+          </div>
+        </div>
+
+        ${transaction.notes ? `
+        <div class="content">
+          <div class="bold">Catatan:</div>
+          <div>${transaction.notes}</div>
+        </div>
+        ` : ''}
+
+        <div class="footer">
+          <p>Terima kasih atas kunjungan Anda</p>
+          <p>Semoga lekas sembuh</p>
+          <p>*** STRUK INI ADALAH BUKTI PEMBAYARAN SAH ***</p>
+        </div>
+      </body>
+      </html>
+    `;
+
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    printWindow.onload = () => {
+      printWindow.print();
+      printWindow.onafterprint = () => printWindow.close();
+    };
   };
 
   const totalToday = transactions
@@ -301,6 +443,7 @@ const Cashier = () => {
                         <TableHead>Tanggal</TableHead>
                         <TableHead>Layanan</TableHead>
                         <TableHead className="text-right">Harga</TableHead>
+                        <TableHead className="text-center">Aksi</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -321,6 +464,15 @@ const Cashier = () => {
                           </TableCell>
                           <TableCell className="text-right font-semibold text-sm">
                             {formatPrice(transaction.price)}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handlePrint(transaction)}
+                            >
+                              <Printer className="h-4 w-4" />
+                            </Button>
                           </TableCell>
                         </TableRow>
                       ))}

@@ -28,6 +28,7 @@ const Navbar = ({ user }: { user: any }) => {
 
   if (user) {
     navLinks.push({ name: "Kasir", path: "/cashier" });
+    navLinks.push({ name: "Kelola Layanan", path: "/services-management" });
   }
 
   return (
