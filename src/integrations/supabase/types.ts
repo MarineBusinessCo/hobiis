@@ -71,6 +71,45 @@ export type Database = {
         }
         Relationships: []
       }
+      settings: {
+        Row: {
+          address: string | null
+          created_at: string | null
+          email: string | null
+          id: string
+          logo_url: string | null
+          operating_hours: Json | null
+          phone: string | null
+          updated_at: string | null
+          website_description: string | null
+          website_name: string
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          logo_url?: string | null
+          operating_hours?: Json | null
+          phone?: string | null
+          updated_at?: string | null
+          website_description?: string | null
+          website_name?: string
+        }
+        Update: {
+          address?: string | null
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          logo_url?: string | null
+          operating_hours?: Json | null
+          phone?: string | null
+          updated_at?: string | null
+          website_description?: string | null
+          website_name?: string
+        }
+        Relationships: []
+      }
       transactions: {
         Row: {
           created_at: string | null
@@ -117,6 +156,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "transactions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users_with_roles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "transactions_service_id_fkey"
             columns: ["service_id"]
             isOneToOne: false
@@ -152,11 +198,41 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "user_roles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users_with_roles"
+            referencedColumns: ["id"]
+          },
         ]
       }
     }
     Views: {
-      [_ in never]: never
+      users_with_roles: {
+        Row: {
+          created_at: string | null
+          full_name: string | null
+          id: string | null
+          phone: string | null
+          roles: Json | null
+        }
+        Insert: {
+          created_at?: string | null
+          full_name?: string | null
+          id?: string | null
+          phone?: string | null
+          roles?: never
+        }
+        Update: {
+          created_at?: string | null
+          full_name?: string | null
+          id?: string | null
+          phone?: string | null
+          roles?: never
+        }
+        Relationships: []
+      }
     }
     Functions: {
       has_role: {

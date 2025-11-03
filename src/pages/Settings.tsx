@@ -1,0 +1,253 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { Loader2, Settings as SettingsIcon } from "lucide-react";
+
+const Settings = () => {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [user, setUser] = useState<any>(null);
+  const [settingsId, setSettingsId] = useState<string>("");
+  
+  const [formData, setFormData] = useState({
+    website_name: "",
+    website_description: "",
+    address: "",
+    phone: "",
+    email: "",
+    operating_hours: {
+      senin: "08:00-17:00",
+      selasa: "08:00-17:00",
+      rabu: "08:00-17:00",
+      kamis: "08:00-17:00",
+      jumat: "08:00-17:00",
+      sabtu: "08:00-14:00",
+      minggu: "Tutup"
+    }
+  });
+
+  useEffect(() => {
+    checkUser();
+  }, []);
+
+  const checkUser = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      navigate("/login");
+      return;
+    }
+    setUser(session.user);
+    loadSettings();
+  };
+
+  const loadSettings = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("settings")
+        .select("*")
+        .single();
+
+      if (error) throw error;
+
+      if (data) {
+        setSettingsId(data.id);
+        const operatingHours = typeof data.operating_hours === 'object' && data.operating_hours !== null
+          ? data.operating_hours as Record<string, string>
+          : formData.operating_hours;
+        
+        setFormData({
+          website_name: data.website_name || "",
+          website_description: data.website_description || "",
+          address: data.address || "",
+          phone: data.phone || "",
+          email: data.email || "",
+          operating_hours: {
+            senin: operatingHours.senin || "08:00-17:00",
+            selasa: operatingHours.selasa || "08:00-17:00",
+            rabu: operatingHours.rabu || "08:00-17:00",
+            kamis: operatingHours.kamis || "08:00-17:00",
+            jumat: operatingHours.jumat || "08:00-17:00",
+            sabtu: operatingHours.sabtu || "08:00-14:00",
+            minggu: operatingHours.minggu || "Tutup"
+          }
+        });
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+
+    try {
+      const { error } = await supabase
+        .from("settings")
+        .update({
+          website_name: formData.website_name,
+          website_description: formData.website_description,
+          address: formData.address,
+          phone: formData.phone,
+          email: formData.email,
+          operating_hours: formData.operating_hours
+        })
+        .eq("id", settingsId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Berhasil",
+        description: "Pengaturan berhasil disimpan",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleOperatingHoursChange = (day: string, value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      operating_hours: {
+        ...prev.operating_hours,
+        [day]: value
+      }
+    }));
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar user={user} />
+      <main className="container mx-auto px-4 pt-24 pb-12">
+        <div className="max-w-4xl mx-auto">
+          <div className="flex items-center gap-3 mb-6">
+            <SettingsIcon className="w-8 h-8 text-primary" />
+            <h1 className="text-3xl font-heading font-bold">Pengaturan Website</h1>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Informasi Umum</CardTitle>
+                <CardDescription>Konfigurasi informasi dasar website</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="website_name">Nama Website</Label>
+                  <Input
+                    id="website_name"
+                    value={formData.website_name}
+                    onChange={(e) => setFormData({ ...formData, website_name: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="website_description">Deskripsi</Label>
+                  <Textarea
+                    id="website_description"
+                    value={formData.website_description}
+                    onChange={(e) => setFormData({ ...formData, website_description: e.target.value })}
+                    rows={3}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="address">Alamat</Label>
+                  <Textarea
+                    id="address"
+                    value={formData.address}
+                    onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                    rows={2}
+                  />
+                </div>
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Telepon</Label>
+                    <Input
+                      id="phone"
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Jam Operasional</CardTitle>
+                <CardDescription>Atur jam buka klinik untuk setiap hari</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {Object.entries(formData.operating_hours).map(([day, hours]) => (
+                  <div key={day} className="grid grid-cols-2 gap-4 items-center">
+                    <Label className="capitalize">{day}</Label>
+                    <Input
+                      value={hours as string}
+                      onChange={(e) => handleOperatingHoursChange(day, e.target.value)}
+                      placeholder="08:00-17:00 atau Tutup"
+                    />
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+
+            <div className="flex justify-end">
+              <Button type="submit" disabled={saving} className="bg-gradient-primary">
+                {saving ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Menyimpan...
+                  </>
+                ) : (
+                  "Simpan Pengaturan"
+                )}
+              </Button>
+            </div>
+          </form>
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
+};
+
+export default Settings;

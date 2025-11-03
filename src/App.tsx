@@ -9,6 +9,8 @@ import Contact from "./pages/Contact";
 import Login from "./pages/Login";
 import Cashier from "./pages/Cashier";
 import ServicesManagement from "./pages/ServicesManagement";
+import Settings from "./pages/Settings";
+import Users from "./pages/Users";
 import NotFound from "./pages/NotFound";
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -38,6 +40,22 @@ const App = () => (
             element={
               <ProtectedRoute>
                 <ServicesManagement />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <ProtectedRoute>
+                <Settings />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/users"
+            element={
+              <ProtectedRoute>
+                <Users />
               </ProtectedRoute>
             }
           />
