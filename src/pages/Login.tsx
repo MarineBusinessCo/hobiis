@@ -93,7 +93,7 @@ const Login = () => {
               <Stethoscope className="w-8 h-8 text-white" />
             </div>
           </div>
-          <CardTitle className="font-heading text-2xl">Klinik Sehat Harmoni</CardTitle>
+          <CardTitle className="font-heading text-2xl">Rumah Sehat Hobiis</CardTitle>
           <CardDescription>Sistem Manajemen Kasir</CardDescription>
         </CardHeader>
         <CardContent>
