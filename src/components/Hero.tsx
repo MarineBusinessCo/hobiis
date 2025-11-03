@@ -1,8 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import heroImage from "@/assets/hero-clinic.jpg";
+import { useSettings } from "@/hooks/useSettings";
 
 const Hero = () => {
+  const { settings } = useSettings();
+
   return (
     <section className="relative min-h-[600px] flex items-center justify-center overflow-hidden">
       <div 
@@ -19,8 +22,7 @@ const Hero = () => {
             <span className="text-primary">Terapi Holistik</span>
           </h1>
           <p className="text-lg md:text-xl text-muted-foreground mb-8">
-            Klinik Sehat Harmoni menyediakan terapi alami seperti akupresur, bekam, hipnoterapi, 
-            serta konsultasi dan pelatihan profesional untuk meningkatkan kesehatan menyeluruh Anda.
+            {settings?.website_description || "Klinik Sehat Harmoni menyediakan terapi alami seperti akupresur, bekam, hipnoterapi, serta konsultasi dan pelatihan profesional untuk meningkatkan kesehatan menyeluruh Anda."}
           </p>
           <div className="flex flex-wrap gap-4">
             <Button asChild size="lg" className="bg-gradient-primary hover:opacity-90 transition-opacity">

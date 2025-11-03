@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, DollarSign, Calendar, Printer } from "lucide-react";
+import { useSettings } from "@/hooks/useSettings";
 
 const Cashier = () => {
   const [user, setUser] = useState<any>(null);
@@ -18,6 +19,7 @@ const Cashier = () => {
   const [transactions, setTransactions] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
+  const { settings } = useSettings();
 
   const [formData, setFormData] = useState({
     service_id: "",
@@ -142,6 +144,10 @@ const Cashier = () => {
     const printWindow = window.open('', '', 'width=300,height=600');
     if (!printWindow) return;
 
+    const clinicName = settings?.website_name || "Klinik Sehat Harmoni";
+    const clinicAddress = settings?.address || "Jl. Sehat Sejahtera No. 123, Jakarta Selatan";
+    const clinicPhone = settings?.phone || "+62 812-3456-7890";
+
     const printContent = `
       <!DOCTYPE html>
       <html>
@@ -203,10 +209,9 @@ const Cashier = () => {
       </head>
       <body>
         <div class="header">
-          <h2>Klinik Sehat Harmoni</h2>
-          <p>Jl. Sehat Sejahtera No. 123</p>
-          <p>Jakarta Selatan</p>
-          <p>Telp: +62 812-3456-7890</p>
+          <h2>${clinicName}</h2>
+          <p>${clinicAddress}</p>
+          <p>Telp: ${clinicPhone}</p>
         </div>
         
         <div class="content">

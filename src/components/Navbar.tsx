@@ -4,12 +4,14 @@ import { Menu, X, Stethoscope } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useSettings } from "@/hooks/useSettings";
 
 const Navbar = ({ user }: { user: any }) => {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { settings } = useSettings();
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -39,7 +41,7 @@ const Navbar = ({ user }: { user: any }) => {
         <div className="flex items-center justify-between h-16">
           <Link to="/" className="flex items-center gap-2 font-heading font-semibold text-xl text-primary">
             <Stethoscope className="w-6 h-6" />
-            <span>Klinik Sehat Harmoni</span>
+            <span>{settings?.website_name || "Klinik Sehat Harmoni"}</span>
           </Link>
 
           {/* Desktop Menu */}
