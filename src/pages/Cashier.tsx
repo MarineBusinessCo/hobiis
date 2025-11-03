@@ -209,6 +209,7 @@ const Cashier = () => {
       </head>
       <body>
         <div class="header">
+          ${settings?.logo_url ? `<img src="${settings.logo_url}" alt="Logo" style="width: 60px; height: 60px; object-fit: contain; margin: 0 auto 5px;">` : ''}
           <h2>${clinicName}</h2>
           <p>${clinicAddress}</p>
           <p>Telp: ${clinicPhone}</p>

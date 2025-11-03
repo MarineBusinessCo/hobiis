@@ -40,7 +40,11 @@ const Navbar = ({ user }: { user: any }) => {
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           <Link to="/" className="flex items-center gap-2 font-heading font-semibold text-xl text-primary">
-            <Stethoscope className="w-6 h-6" />
+            {settings?.logo_url ? (
+              <img src={settings.logo_url} alt="Logo" className="w-8 h-8 object-contain" />
+            ) : (
+              <Stethoscope className="w-6 h-6" />
+            )}
             <span>{settings?.website_name || "Klinik Sehat Harmoni"}</span>
           </Link>
 

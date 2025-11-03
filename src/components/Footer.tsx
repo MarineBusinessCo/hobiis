@@ -9,9 +9,14 @@ const Footer = () => {
       <div className="container mx-auto px-4 py-12">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div>
-            <h3 className="font-heading font-semibold text-lg mb-4">
-              {settings?.website_name || "Klinik Sehat Harmoni"}
-            </h3>
+            <div className="flex items-center gap-2 mb-4">
+              {settings?.logo_url && (
+                <img src={settings.logo_url} alt="Logo" className="w-8 h-8 object-contain" />
+              )}
+              <h3 className="font-heading font-semibold text-lg">
+                {settings?.website_name || "Klinik Sehat Harmoni"}
+              </h3>
+            </div>
             <p className="text-muted-foreground text-sm">
               {settings?.website_description || "Terapi holistik profesional untuk kesehatan tubuh dan pikiran Anda secara alami."}
             </p>

@@ -9,15 +9,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Settings as SettingsIcon } from "lucide-react";
+import { Loader2, Settings as SettingsIcon, Upload, X } from "lucide-react";
 
 const Settings = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [settingsId, setSettingsId] = useState<string>("");
+  const [logoPreview, setLogoPreview] = useState<string>("");
   
   const [formData, setFormData] = useState({
     website_name: "",
@@ -61,9 +63,10 @@ const Settings = () => {
 
       if (data) {
         setSettingsId(data.id);
+        
         const operatingHours = typeof data.operating_hours === 'object' && data.operating_hours !== null
           ? data.operating_hours as Record<string, string>
-          : formData.operating_hours;
+          : {};
         
         setFormData({
           website_name: data.website_name || "",
@@ -81,6 +84,10 @@ const Settings = () => {
             minggu: operatingHours.minggu || "Tutup"
           }
         });
+        
+        if (data.logo_url) {
+          setLogoPreview(data.logo_url);
+        }
       }
     } catch (error: any) {
       toast({
@@ -137,6 +144,114 @@ const Settings = () => {
     }));
   };
 
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Error",
+        description: "Hanya file gambar yang diperbolehkan",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate file size (max 2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      toast({
+        title: "Error",
+        description: "Ukuran file maksimal 2MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setUploading(true);
+
+    try {
+      // Delete old logo if exists
+      if (logoPreview) {
+        const oldPath = logoPreview.split('/').pop();
+        if (oldPath) {
+          await supabase.storage.from('logos').remove([oldPath]);
+        }
+      }
+
+      // Upload new logo
+      const fileExt = file.name.split('.').pop();
+      const fileName = `logo-${Date.now()}.${fileExt}`;
+      const { error: uploadError, data } = await supabase.storage
+        .from('logos')
+        .upload(fileName, file, {
+          cacheControl: '3600',
+          upsert: false
+        });
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('logos')
+        .getPublicUrl(fileName);
+
+      // Update settings with new logo URL
+      const { error: updateError } = await supabase
+        .from('settings')
+        .update({ logo_url: publicUrl })
+        .eq('id', settingsId);
+
+      if (updateError) throw updateError;
+
+      setLogoPreview(publicUrl);
+      toast({
+        title: "Berhasil",
+        description: "Logo berhasil diupload",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleRemoveLogo = async () => {
+    if (!logoPreview) return;
+
+    try {
+      // Delete from storage
+      const fileName = logoPreview.split('/').pop();
+      if (fileName) {
+        await supabase.storage.from('logos').remove([fileName]);
+      }
+
+      // Update settings
+      const { error } = await supabase
+        .from('settings')
+        .update({ logo_url: null })
+        .eq('id', settingsId);
+
+      if (error) throw error;
+
+      setLogoPreview("");
+      toast({
+        title: "Berhasil",
+        description: "Logo berhasil dihapus",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -156,6 +271,53 @@ const Settings = () => {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Logo Website</CardTitle>
+                <CardDescription>Upload logo untuk ditampilkan di website</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {logoPreview ? (
+                  <div className="flex items-center gap-4">
+                    <img
+                      src={logoPreview}
+                      alt="Logo"
+                      className="w-32 h-32 object-contain border rounded-lg"
+                    />
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      onClick={handleRemoveLogo}
+                    >
+                      <X className="w-4 h-4 mr-2" />
+                      Hapus Logo
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Label htmlFor="logo">Upload Logo</Label>
+                    <Input
+                      id="logo"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleLogoUpload}
+                      disabled={uploading}
+                    />
+                    <p className="text-sm text-muted-foreground">
+                      Format: JPG, PNG, GIF. Maksimal 2MB
+                    </p>
+                    {uploading && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Mengupload...
+                      </div>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
             <Card>
               <CardHeader>
                 <CardTitle>Informasi Umum</CardTitle>
