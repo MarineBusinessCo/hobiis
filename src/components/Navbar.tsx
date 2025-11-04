@@ -25,6 +25,7 @@ const Navbar = ({ user }: { user: any }) => {
   const navLinks = [
     { name: "Beranda", path: "/" },
     { name: "Layanan", path: "/services" },
+    { name: "Booking", path: "/booking" },
     { name: "Kontak", path: "/contact" },
   ];
 
