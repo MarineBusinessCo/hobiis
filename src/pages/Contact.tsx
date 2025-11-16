@@ -3,10 +3,12 @@ import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MapPin, Phone, Mail, Clock } from "lucide-react";
+import { MapPin, Phone, Mail, Clock, MessageCircle } from "lucide-react";
+import { useSettings } from "@/hooks/useSettings";
 
 const Contact = () => {
   const [user, setUser] = useState<any>(null);
+  const { settings, loading: settingsLoading } = useSettings();
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -23,7 +25,7 @@ const Contact = () => {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar user={user} />
-      
+
       <main className="flex-grow pt-24 pb-16">
         <div className="container mx-auto px-4">
           <div className="text-center mb-12">
@@ -45,9 +47,11 @@ const Contact = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground">
-                  Jl. Sehat Sejahtera No. 123<br />
-                  Jakarta Selatan, 12345<br />
-                  Indonesia
+                  {settingsLoading ? (
+                    "Memuat..."
+                  ) : (
+                    settings?.address || "Jl. Sehat Sejahtera No. 123, Jakarta Selatan, 12345, Indonesia"
+                  )}
                 </p>
               </CardContent>
             </Card>
@@ -61,8 +65,15 @@ const Contact = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground">
-                  +62 812-3456-7890<br />
-                  <span className="text-sm">Tersedia untuk WhatsApp</span>
+                  {settingsLoading ? (
+                    "Memuat..."
+                  ) : (
+                    <>
+                      {settings?.phone || "+62 812-3456-7890"}<br />
+                      WhatsApp: {settings?.whatsapp || "+62 812-3456-7890"}<br />
+                      <span className="text-sm">Tersedia untuk WhatsApp</span>
+                    </>
+                  )}
                 </p>
               </CardContent>
             </Card>
@@ -76,7 +87,11 @@ const Contact = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground">
-                  info@sehatharmoni.id
+                  {settingsLoading ? (
+                    "Memuat..."
+                  ) : (
+                    settings?.email || "info@sehatharmoni.id"
+                  )}
                 </p>
               </CardContent>
             </Card>
@@ -90,9 +105,19 @@ const Contact = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground">
-                  Senin - Jumat: 08.00 - 20.00<br />
-                  Sabtu: 09.00 - 17.00<br />
-                  Minggu: Tutup
+                  {settingsLoading ? (
+                    "Memuat..."
+                  ) : settings?.operating_hours && Object.keys(settings.operating_hours).length > 0 ? (
+                    Object.entries(settings.operating_hours).map(([day, hours]) => (
+                      <span key={day}>{day}: {hours}<br /></span>
+                    ))
+                  ) : (
+                    <>
+                      Senin - Jumat: 08.00 - 20.00<br />
+                      Sabtu: 09.00 - 17.00<br />
+                      Minggu: Tutup
+                    </>
+                  )}
                 </p>
               </CardContent>
             </Card>

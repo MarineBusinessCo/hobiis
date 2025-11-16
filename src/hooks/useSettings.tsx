@@ -8,6 +8,7 @@ interface Settings {
   logo_url: string | null;
   address: string | null;
   phone: string | null;
+  whatsapp: string | null;
   email: string | null;
   operating_hours: Record<string, string>;
 }
@@ -27,13 +28,18 @@ export const useSettings = () => {
         .select("*")
         .single();
 
-      if (error) throw error;
-      
+      if (error) {
+        // If table doesn't exist or no data, set default values
+        console.warn("Settings table not found or empty, using defaults:", error);
+        setSettings(null);
+        return;
+      }
+
       if (data) {
         const operatingHours = typeof data.operating_hours === 'object' && data.operating_hours !== null
           ? data.operating_hours as Record<string, string>
           : {};
-        
+
         setSettings({
           ...data,
           operating_hours: operatingHours
@@ -41,6 +47,7 @@ export const useSettings = () => {
       }
     } catch (error) {
       console.error("Error loading settings:", error);
+      setSettings(null);
     } finally {
       setLoading(false);
     }
