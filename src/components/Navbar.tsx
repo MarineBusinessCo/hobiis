@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, Stethoscope } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,19 @@ const Navbar = ({ user }: { user: any }) => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { settings } = useSettings();
+
+  useEffect(() => {
+    updateFavicon(settings?.logo_url || "");
+  }, [settings?.logo_url]);
+
+
+  const updateFavicon = (logoUrl: string) => {
+    const link = document.querySelector("link[rel*='icon']") as HTMLLinkElement || document.createElement('link');
+    link.type = 'image/x-icon';
+    link.rel = 'shortcut icon';
+    link.href = logoUrl;
+    document.getElementsByTagName('head')[0].appendChild(link);
+  };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -55,11 +68,10 @@ const Navbar = ({ user }: { user: any }) => {
               <Link
                 key={link.path}
                 to={link.path}
-                className={`text-sm font-medium transition-colors hover:text-primary ${
-                  location.pathname === link.path
-                    ? "text-primary"
-                    : "text-muted-foreground"
-                }`}
+                className={`text-sm font-medium transition-colors hover:text-primary ${location.pathname === link.path
+                  ? "text-primary"
+                  : "text-muted-foreground"
+                  }`}
               >
                 {link.name}
               </Link>
@@ -92,11 +104,10 @@ const Navbar = ({ user }: { user: any }) => {
               <Link
                 key={link.path}
                 to={link.path}
-                className={`block py-2 text-sm font-medium ${
-                  location.pathname === link.path
-                    ? "text-primary"
-                    : "text-muted-foreground"
-                }`}
+                className={`block py-2 text-sm font-medium ${location.pathname === link.path
+                  ? "text-primary"
+                  : "text-muted-foreground"
+                  }`}
                 onClick={() => setIsOpen(false)}
               >
                 {link.name}

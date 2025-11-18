@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import PrintableReceipt from "@/components/PrintableReceipt";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,8 +27,6 @@ const Cashier = () => {
   const [selectedBooking, setSelectedBooking] = useState<any>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
-  const [printPreviewOpen, setPrintPreviewOpen] = useState(false);
-  const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
 
   const [formData, setFormData] = useState({
     service_id: "",
@@ -114,6 +111,16 @@ const Cashier = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!user) {
+      toast({
+        title: "Error",
+        description: "Anda harus login terlebih dahulu",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setLoading(true);
 
     const selectedService = services.find((s) => s.id === formData.service_id);
@@ -141,9 +148,19 @@ const Cashier = () => {
     setLoading(false);
 
     if (error) {
+      let errorMessage = "Terjadi kesalahan saat menyimpan transaksi";
+
+      if (error.message.includes("violates row-level security policy")) {
+        errorMessage = "Anda tidak memiliki izin untuk membuat transaksi. Silakan hubungi administrator.";
+      } else if (error.message.includes("permission denied")) {
+        errorMessage = "Akses ditolak. Pastikan Anda sudah login dengan akun yang benar.";
+      } else {
+        errorMessage = error.message;
+      }
+
       toast({
         title: "Transaksi gagal",
-        description: error.message,
+        description: errorMessage,
         variant: "destructive",
       });
     } else {
@@ -329,8 +346,238 @@ const Cashier = () => {
   };
 
   const handlePrint = (transaction: any) => {
-    setSelectedTransaction(transaction);
-    setPrintPreviewOpen(true);
+    const printWindow = window.open('', '', 'width=300,height=600');
+    if (!printWindow) return;
+
+    const clinicName = settings?.website_name || "Klinik Sehat Harmoni";
+    const clinicAddress = settings?.address || "Jl. Sehat Sejahtera No. 123, Jakarta Selatan";
+    const clinicPhone = settings?.phone || "+62 812-3456-7890";
+
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Struk - ${transaction.service_name}</title>
+        <style>
+          @media print {
+            @page {
+              margin: 0;
+              size: 80mm 300mm;
+              padding: 0;
+            }
+            body {
+              margin: 0;
+              padding: 0;
+            }
+          }
+          * {
+            box-sizing: border-box;
+          }
+          html, body {
+            margin: 0;
+            padding: 0;
+            width: 80mm;
+          }
+          body {
+            font-family: 'Courier New', 'Courier', monospace;
+            background: white;
+            color: #000;
+            line-height: 1.05;
+            font-size: 16px;
+            font-weight: bold;
+            padding: 5mm;
+          }
+          .header {
+            text-align: center;
+            margin-bottom: 3mm;
+            border-bottom: 3px dashed #000;
+            padding-bottom: 3mm;
+          }
+          .header h2 {
+            margin: 0 0 2mm 0;
+            font-size: 18pt;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+          }
+          .header p {
+            margin: 1mm 0;
+            font-size: 13px;
+            line-height: 1.05;
+            font-weight: bold;
+          }
+          .header .logo {
+            margin: 0 auto 2mm auto;
+          }
+          .section {
+            margin: 2mm 0;
+          }
+          .row {
+            display: flex;
+            justify-content: space-between;
+            margin: 2mm 0;
+            font-size: 14px;
+            font-weight: bold;
+          }
+          .row.bold {
+            font-weight: 900;
+            border-bottom: 1px dotted #000;
+            padding-bottom: 1mm;
+          }
+          .row-label {
+            text-align: left;
+            flex: 1;
+          }
+          .row-value {
+            text-align: right;
+            flex: 0 0 auto;
+            padding-left: 10px;
+            font-weight: 900;
+          }
+          .section-title {
+            font-weight: 900;
+            font-size: 14px;
+            margin: 2mm 0 1mm 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+          }
+          .total-section {
+            border-top: 3px dashed #000;
+            border-bottom: 3px dashed #000;
+            padding: 2mm 0;
+            margin: 2mm 0;
+          }
+          .total-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 2mm 0;
+            font-size: 16px;
+            font-weight: 900;
+          }
+          .total-amount {
+            font-size: 18pt;
+            font-weight: 900;
+          }
+          .notes-section {
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            padding: 2mm;
+            margin: 2mm 0;
+            font-size: 13px;
+            line-height: 1.05;
+            border-radius: 2px;
+            font-weight: bold;
+          }
+          .notes-title {
+            font-weight: 900;
+            margin-bottom: 1mm;
+            font-size: 13px;
+          }
+          .footer {
+            text-align: center;
+            margin-top: 3mm;
+            padding-top: 3mm;
+            border-top: 3px dashed #000;
+            font-size: 13px;
+            line-height: 1.05;
+            font-weight: bold;
+          }
+          .footer p {
+            margin: 1mm 0;
+          }
+          .divider {
+            border-top: 1px dotted #000;
+            margin: 2mm 0;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          ${settings?.logo_url ? `<div class="logo"><img src="${settings.logo_url}" alt="Logo" style="width: 50px; height: 50px; object-fit: contain;"></div>` : ''}
+          <h2>${clinicName}</h2>
+          <p>${clinicAddress}</p>
+          <p>Telp: ${clinicPhone}</p>
+        </div>
+
+        <div class="section">
+          <div class="row">
+            <span class="row-label">Tanggal</span>
+            <span class="row-value">${formatDate(transaction.created_at)}</span>
+          </div>
+          <div class="row">
+            <span class="row-label">No. Trans</span>
+            <span class="row-value">${transaction.id.slice(0, 8).toUpperCase()}</span>
+          </div>
+          ${transaction.customer_name ? `
+          <div class="row">
+            <span class="row-label">Pasien</span>
+            <span class="row-value">${transaction.customer_name}</span>
+          </div>
+          ` : ''}
+          ${transaction.customer_phone ? `
+          <div class="row">
+            <span class="row-label">Telepon</span>
+            <span class="row-value">${transaction.customer_phone}</span>
+          </div>
+          ` : ''}
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="section">
+          <div class="section-title">Layanan</div>
+          <div class="row bold">
+            <span class="row-label">Deskripsi</span>
+            <span class="row-value">Harga</span>
+          </div>
+          <div class="row">
+            <span class="row-label">${transaction.service_name}</span>
+            <span class="row-value">${formatPrice(transaction.price)}</span>
+          </div>
+        </div>
+
+        <div class="total-section">
+          <div class="total-row">
+            <span>TOTAL BAYAR</span>
+            <span class="total-amount">${formatPrice(transaction.price)}</span>
+          </div>
+          <div class="row">
+            <span class="row-label">Metode</span>
+            <span class="row-value">${transaction.payment_method === 'cash' ? 'Tunai' :
+        transaction.payment_method === 'transfer' ? 'Transfer' :
+          transaction.payment_method === 'qris' ? 'QRIS' : 'Debit'}</span>
+          </div>
+        </div>
+
+        ${transaction.notes ? `
+        <div class="notes-section">
+          <div class="notes-title">CATATAN:</div>
+          <div>${transaction.notes}</div>
+        </div>
+        ` : ''}
+
+        <div class="footer">
+          <p>Terima kasih atas kunjungan Anda</p>
+          <p>Semoga lekas sembuh</p>
+          <div style="margin: 4mm 0;">════════════════════════</div>
+          <p>STRUK INI ADALAH BUKTI PEMBAYARAN SAH</p>
+          <p style="font-size: 10px; margin-top: 2mm;">Simpan struk ini untuk keperluan Anda</p>
+        </div>
+      </body>
+      </html>
+    `;
+
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    printWindow.onload = () => {
+      // Set print settings
+      const printSettings = printWindow.document.defaultView?.print;
+      setTimeout(() => {
+        printWindow.print();
+        printWindow.onafterprint = () => printWindow.close();
+      }, 250);
+    };
   };
 
   const totalToday = transactions
@@ -844,18 +1091,6 @@ const Cashier = () => {
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Print Preview Modal */}
-      {printPreviewOpen && selectedTransaction && (
-        <PrintableReceipt
-          transaction={selectedTransaction}
-          settings={settings}
-          onClose={() => {
-            setPrintPreviewOpen(false);
-            setSelectedTransaction(null);
-          }}
-        />
-      )}
 
       <Footer />
     </div>
