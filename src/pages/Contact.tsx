@@ -70,7 +70,6 @@ const Contact = () => {
                   ) : (
                     <>
                       {settings?.phone || "+62 812-3456-7890"}<br />
-                      WhatsApp: {settings?.whatsapp || "+62 812-3456-7890"}<br />
                       <span className="text-sm">Tersedia untuk WhatsApp</span>
                     </>
                   )}
