@@ -10,7 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, DollarSign, Calendar, Printer, Clock, CheckCircle2, Edit, FileDown } from "lucide-react";
+import { Loader2, DollarSign, Calendar, Printer, Clock, CheckCircle2, Edit, FileDown, Smartphone, Monitor } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { useSettings } from "@/hooks/useSettings";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
@@ -346,9 +347,142 @@ const Cashier = () => {
     }
   };
 
-  const handlePrint = (transaction: any) => {
-    const printWindow = window.open('', '', 'width=800,height=600');
+  // Print Thermal 80mm (untuk RawBT app)
+  const handlePrintThermal = (transaction: any) => {
+    const printWindow = window.open('', '', 'width=302,height=600');
     if (!printWindow) return;
+
+    const clinicName = settings?.website_name || "Klinik Sehat Harmoni";
+    const clinicAddress = settings?.address || "Jl. Sehat Sejahtera No. 123";
+    const clinicPhone = settings?.phone || "+62 812-3456-7890";
+
+    const printContent = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Struk</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    @page { 
+      size: 80mm auto; 
+      margin: 0; 
+    }
+    @media print {
+      html, body { 
+        width: 80mm; 
+        margin: 0; 
+        padding: 0;
+      }
+    }
+    body {
+      font-family: monospace, 'Courier New', Courier;
+      font-size: 12px;
+      line-height: 1.2;
+      width: 80mm;
+      max-width: 80mm;
+      padding: 2mm;
+      background: white;
+      color: #000;
+    }
+    .receipt { width: 100%; }
+    .center { text-align: center; }
+    .bold { font-weight: bold; }
+    .large { font-size: 14px; }
+    .small { font-size: 10px; }
+    .line { border-top: 1px dashed #000; margin: 3px 0; }
+    .double-line { border-top: 2px solid #000; margin: 3px 0; }
+    .row { display: flex; justify-content: space-between; margin: 2px 0; }
+    .mb-1 { margin-bottom: 3px; }
+    .mb-2 { margin-bottom: 6px; }
+    .mt-1 { margin-top: 3px; }
+    .mt-2 { margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="receipt">
+    <div class="center bold large mb-1">${clinicName}</div>
+    <div class="center small mb-1">${clinicAddress}</div>
+    <div class="center small mb-2">Telp: ${clinicPhone}</div>
+    
+    <div class="double-line"></div>
+    
+    <div class="row">
+      <span>Tanggal</span>
+      <span>${formatDate(transaction.created_at)}</span>
+    </div>
+    <div class="row">
+      <span>No.Trans</span>
+      <span>${transaction.id.slice(0, 8).toUpperCase()}</span>
+    </div>
+    ${transaction.customer_name ? `
+    <div class="row">
+      <span>Pasien</span>
+      <span>${transaction.customer_name}</span>
+    </div>
+    ` : ''}
+    ${transaction.customer_phone ? `
+    <div class="row">
+      <span>Telepon</span>
+      <span>${transaction.customer_phone}</span>
+    </div>
+    ` : ''}
+    
+    <div class="line"></div>
+    
+    <div class="bold mb-1">LAYANAN:</div>
+    <div class="row">
+      <span>${transaction.service_name}</span>
+      <span>${formatPrice(transaction.price)}</span>
+    </div>
+    
+    <div class="double-line"></div>
+    
+    <div class="row bold large">
+      <span>TOTAL</span>
+      <span>${formatPrice(transaction.price)}</span>
+    </div>
+    <div class="row">
+      <span>Bayar</span>
+      <span>${transaction.payment_method === 'cash' ? 'Tunai' :
+        transaction.payment_method === 'transfer' ? 'Transfer' :
+        transaction.payment_method === 'qris' ? 'QRIS' : 'Debit'}</span>
+    </div>
+    
+    ${transaction.notes ? `
+    <div class="line"></div>
+    <div class="small">
+      <div class="bold">Catatan:</div>
+      <div>${transaction.notes}</div>
+    </div>
+    ` : ''}
+    
+    <div class="double-line"></div>
+    
+    <div class="center small mt-1">Terima kasih</div>
+    <div class="center small">atas kunjungan Anda</div>
+    <div class="center small mt-1">--------------------------------</div>
+    <div class="center small bold">STRUK INI BUKTI PEMBAYARAN SAH</div>
+    <div class="center small mt-2">.</div>
+  </div>
+</body>
+</html>
+    `;
+
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    printWindow.onload = () => {
+      setTimeout(() => {
+        printWindow.print();
+        printWindow.onafterprint = () => printWindow.close();
+      }, 250);
+    };
+  };
+
+  // Print Desktop A4
+  const handlePrintDesktop = (transaction: any) => {
+    const printWindow = window.open('', '', 'width=800,height=600');
 
     const clinicName = settings?.website_name || "Klinik Sehat Harmoni";
     const clinicAddress = settings?.address || "Jl. Sehat Sejahtera No. 123";
@@ -1032,24 +1166,29 @@ const Cashier = () => {
                                 {formatPrice(transaction.price)}
                               </TableCell>
                               <TableCell className="text-center">
-                                <div className="flex gap-1 justify-center">
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => handlePrint(transaction)}
-                                    title="Print"
-                                  >
-                                    <Printer className="h-4 w-4" />
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => handleExportPDF(transaction)}
-                                    title="Export PDF"
-                                  >
-                                    <FileDown className="h-4 w-4" />
-                                  </Button>
-                                </div>
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button size="sm" variant="outline">
+                                      <Printer className="h-4 w-4 mr-1" />
+                                      <span className="sr-only sm:not-sr-only sm:inline">Cetak</span>
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end">
+                                    <DropdownMenuItem onClick={() => handlePrintThermal(transaction)}>
+                                      <Smartphone className="h-4 w-4 mr-2" />
+                                      Print Thermal 80mm
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handlePrintDesktop(transaction)}>
+                                      <Monitor className="h-4 w-4 mr-2" />
+                                      Print A4 Desktop
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem onClick={() => handleExportPDF(transaction)}>
+                                      <FileDown className="h-4 w-4 mr-2" />
+                                      Export PDF
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
                               </TableCell>
                             </TableRow>
                           ))}
