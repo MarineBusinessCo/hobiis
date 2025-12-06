@@ -346,233 +346,142 @@ const Cashier = () => {
   };
 
   const handlePrint = (transaction: any) => {
-    const printWindow = window.open('', '', 'width=300,height=600');
+    const printWindow = window.open('', '', 'width=302,height=600');
     if (!printWindow) return;
 
     const clinicName = settings?.website_name || "Klinik Sehat Harmoni";
-    const clinicAddress = settings?.address || "Jl. Sehat Sejahtera No. 123, Jakarta Selatan";
+    const clinicAddress = settings?.address || "Jl. Sehat Sejahtera No. 123";
     const clinicPhone = settings?.phone || "+62 812-3456-7890";
 
     const printContent = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Struk - ${transaction.service_name}</title>
-        <style>
-          @media print {
-            @page {
-              margin: 0;
-              size: 80mm 300mm;
-              padding: 0;
-            }
-            body {
-              margin: 0;
-              padding: 0;
-            }
-          }
-          * {
-            box-sizing: border-box;
-          }
-          html, body {
-            margin: 0;
-            padding: 0;
-            width: 80mm;
-          }
-          body {
-            font-family: 'Courier New', 'Courier', monospace;
-            background: white;
-            color: #000;
-            line-height: 1.05;
-            font-size: 16px;
-            font-weight: bold;
-            padding: 5mm;
-          }
-          .header {
-            text-align: center;
-            margin-bottom: 3mm;
-            border-bottom: 3px dashed #000;
-            padding-bottom: 3mm;
-          }
-          .header h2 {
-            margin: 0 0 2mm 0;
-            font-size: 18pt;
-            font-weight: 900;
-            letter-spacing: 0.5px;
-          }
-          .header p {
-            margin: 1mm 0;
-            font-size: 13px;
-            line-height: 1.05;
-            font-weight: bold;
-          }
-          .header .logo {
-            margin: 0 auto 2mm auto;
-          }
-          .section {
-            margin: 2mm 0;
-          }
-          .row {
-            display: flex;
-            justify-content: space-between;
-            margin: 2mm 0;
-            font-size: 14px;
-            font-weight: bold;
-          }
-          .row.bold {
-            font-weight: 900;
-            border-bottom: 1px dotted #000;
-            padding-bottom: 1mm;
-          }
-          .row-label {
-            text-align: left;
-            flex: 1;
-          }
-          .row-value {
-            text-align: right;
-            flex: 0 0 auto;
-            padding-left: 10px;
-            font-weight: 900;
-          }
-          .section-title {
-            font-weight: 900;
-            font-size: 14px;
-            margin: 2mm 0 1mm 0;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-          }
-          .total-section {
-            border-top: 3px dashed #000;
-            border-bottom: 3px dashed #000;
-            padding: 2mm 0;
-            margin: 2mm 0;
-          }
-          .total-row {
-            display: flex;
-            justify-content: space-between;
-            margin: 2mm 0;
-            font-size: 16px;
-            font-weight: 900;
-          }
-          .total-amount {
-            font-size: 18pt;
-            font-weight: 900;
-          }
-          .notes-section {
-            background: #f5f5f5;
-            border: 1px solid #ddd;
-            padding: 2mm;
-            margin: 2mm 0;
-            font-size: 13px;
-            line-height: 1.05;
-            border-radius: 2px;
-            font-weight: bold;
-          }
-          .notes-title {
-            font-weight: 900;
-            margin-bottom: 1mm;
-            font-size: 13px;
-          }
-          .footer {
-            text-align: center;
-            margin-top: 3mm;
-            padding-top: 3mm;
-            border-top: 3px dashed #000;
-            font-size: 13px;
-            line-height: 1.05;
-            font-weight: bold;
-          }
-          .footer p {
-            margin: 1mm 0;
-          }
-          .divider {
-            border-top: 1px dotted #000;
-            margin: 2mm 0;
-          }
-        </style>
-      </head>
-      <body>
-        <div class="header">
-          ${settings?.logo_url ? `<div class="logo"><img src="${settings.logo_url}" alt="Logo" style="width: 50px; height: 50px; object-fit: contain;"></div>` : ''}
-          <h2>${clinicName}</h2>
-          <p>${clinicAddress}</p>
-          <p>Telp: ${clinicPhone}</p>
-        </div>
-
-        <div class="section">
-          <div class="row">
-            <span class="row-label">Tanggal</span>
-            <span class="row-value">${formatDate(transaction.created_at)}</span>
-          </div>
-          <div class="row">
-            <span class="row-label">No. Trans</span>
-            <span class="row-value">${transaction.id.slice(0, 8).toUpperCase()}</span>
-          </div>
-          ${transaction.customer_name ? `
-          <div class="row">
-            <span class="row-label">Pasien</span>
-            <span class="row-value">${transaction.customer_name}</span>
-          </div>
-          ` : ''}
-          ${transaction.customer_phone ? `
-          <div class="row">
-            <span class="row-label">Telepon</span>
-            <span class="row-value">${transaction.customer_phone}</span>
-          </div>
-          ` : ''}
-        </div>
-
-        <div class="divider"></div>
-
-        <div class="section">
-          <div class="section-title">Layanan</div>
-          <div class="row bold">
-            <span class="row-label">Deskripsi</span>
-            <span class="row-value">Harga</span>
-          </div>
-          <div class="row">
-            <span class="row-label">${transaction.service_name}</span>
-            <span class="row-value">${formatPrice(transaction.price)}</span>
-          </div>
-        </div>
-
-        <div class="total-section">
-          <div class="total-row">
-            <span>TOTAL BAYAR</span>
-            <span class="total-amount">${formatPrice(transaction.price)}</span>
-          </div>
-          <div class="row">
-            <span class="row-label">Metode</span>
-            <span class="row-value">${transaction.payment_method === 'cash' ? 'Tunai' :
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Struk</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    @page { 
+      size: 80mm auto; 
+      margin: 0; 
+    }
+    @media print {
+      html, body { 
+        width: 80mm; 
+        margin: 0; 
+        padding: 0;
+      }
+    }
+    body {
+      font-family: monospace, 'Courier New', Courier;
+      font-size: 12px;
+      line-height: 1.2;
+      width: 80mm;
+      max-width: 80mm;
+      padding: 2mm;
+      background: white;
+      color: #000;
+    }
+    .receipt {
+      width: 100%;
+    }
+    .center { text-align: center; }
+    .bold { font-weight: bold; }
+    .large { font-size: 14px; }
+    .small { font-size: 10px; }
+    .line { 
+      border-top: 1px dashed #000; 
+      margin: 3px 0; 
+    }
+    .double-line { 
+      border-top: 2px solid #000; 
+      margin: 3px 0; 
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      margin: 2px 0;
+    }
+    .mb-1 { margin-bottom: 3px; }
+    .mb-2 { margin-bottom: 6px; }
+    .mt-1 { margin-top: 3px; }
+    .mt-2 { margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="receipt">
+    <div class="center bold large mb-1">${clinicName}</div>
+    <div class="center small mb-1">${clinicAddress}</div>
+    <div class="center small mb-2">Telp: ${clinicPhone}</div>
+    
+    <div class="double-line"></div>
+    
+    <div class="row">
+      <span>Tanggal</span>
+      <span>${formatDate(transaction.created_at)}</span>
+    </div>
+    <div class="row">
+      <span>No.Trans</span>
+      <span>${transaction.id.slice(0, 8).toUpperCase()}</span>
+    </div>
+    ${transaction.customer_name ? `
+    <div class="row">
+      <span>Pasien</span>
+      <span>${transaction.customer_name}</span>
+    </div>
+    ` : ''}
+    ${transaction.customer_phone ? `
+    <div class="row">
+      <span>Telepon</span>
+      <span>${transaction.customer_phone}</span>
+    </div>
+    ` : ''}
+    
+    <div class="line"></div>
+    
+    <div class="bold mb-1">LAYANAN:</div>
+    <div class="row">
+      <span>${transaction.service_name}</span>
+      <span>${formatPrice(transaction.price)}</span>
+    </div>
+    
+    <div class="double-line"></div>
+    
+    <div class="row bold large">
+      <span>TOTAL</span>
+      <span>${formatPrice(transaction.price)}</span>
+    </div>
+    <div class="row">
+      <span>Bayar</span>
+      <span>${transaction.payment_method === 'cash' ? 'Tunai' :
         transaction.payment_method === 'transfer' ? 'Transfer' :
-          transaction.payment_method === 'qris' ? 'QRIS' : 'Debit'}</span>
-          </div>
-        </div>
-
-        ${transaction.notes ? `
-        <div class="notes-section">
-          <div class="notes-title">CATATAN:</div>
-          <div>${transaction.notes}</div>
-        </div>
-        ` : ''}
-
-        <div class="footer">
-          <p>Terima kasih atas kunjungan Anda</p>
-          <p>Semoga lekas sembuh</p>
-          <div style="margin: 4mm 0;">════════════════════════</div>
-          <p>STRUK INI ADALAH BUKTI PEMBAYARAN SAH</p>
-          <p style="font-size: 10px; margin-top: 2mm;">Simpan struk ini untuk keperluan Anda</p>
-        </div>
-      </body>
-      </html>
+        transaction.payment_method === 'qris' ? 'QRIS' : 'Debit'}</span>
+    </div>
+    
+    ${transaction.notes ? `
+    <div class="line"></div>
+    <div class="small">
+      <div class="bold">Catatan:</div>
+      <div>${transaction.notes}</div>
+    </div>
+    ` : ''}
+    
+    <div class="double-line"></div>
+    
+    <div class="center small mt-1">Terima kasih</div>
+    <div class="center small">atas kunjungan Anda</div>
+    <div class="center small mt-1">--------------------------------</div>
+    <div class="center small bold">STRUK INI BUKTI PEMBAYARAN SAH</div>
+    <div class="center small mt-2">.</div>
+  </div>
+</body>
+</html>
     `;
 
     printWindow.document.write(printContent);
     printWindow.document.close();
     printWindow.onload = () => {
-      // Set print settings
-      const printSettings = printWindow.document.defaultView?.print;
       setTimeout(() => {
         printWindow.print();
         printWindow.onafterprint = () => printWindow.close();

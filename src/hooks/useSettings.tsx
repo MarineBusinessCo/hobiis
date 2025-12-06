@@ -4,11 +4,10 @@ import { supabase } from "@/integrations/supabase/client";
 interface Settings {
   id: string;
   website_name: string;
-  website_description: string;
+  website_description: string | null;
   logo_url: string | null;
   address: string | null;
   phone: string | null;
-  whatsapp: string | null;
   email: string | null;
   operating_hours: Record<string, string>;
 }
