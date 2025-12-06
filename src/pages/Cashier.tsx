@@ -10,11 +10,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, DollarSign, Calendar, Printer, Clock, CheckCircle2, Edit } from "lucide-react";
+import { Loader2, DollarSign, Calendar, Printer, Clock, CheckCircle2, Edit, FileDown } from "lucide-react";
 import { useSettings } from "@/hooks/useSettings";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import jsPDF from "jspdf";
 
 const Cashier = () => {
   const [user, setUser] = useState<any>(null);
@@ -624,6 +625,147 @@ const Cashier = () => {
     };
   };
 
+  const handleExportPDF = (transaction: any) => {
+    const doc = new jsPDF();
+    
+    const clinicName = settings?.website_name || "Klinik Sehat Harmoni";
+    const clinicAddress = settings?.address || "Jl. Sehat Sejahtera No. 123";
+    const clinicPhone = settings?.phone || "+62 812-3456-7890";
+    const clinicEmail = settings?.email || "";
+    
+    const primaryColor: [number, number, number] = [74, 124, 89];
+    const grayColor: [number, number, number] = [102, 102, 102];
+    const darkColor: [number, number, number] = [51, 51, 51];
+    
+    // Header
+    doc.setFontSize(20);
+    doc.setTextColor(...primaryColor);
+    doc.text(clinicName, 20, 25);
+    
+    doc.setFontSize(10);
+    doc.setTextColor(...grayColor);
+    doc.text(clinicAddress, 20, 33);
+    doc.text(`Telp: ${clinicPhone}${clinicEmail ? ` | Email: ${clinicEmail}` : ''}`, 20, 39);
+    
+    // Invoice title
+    doc.setFontSize(24);
+    doc.setTextColor(...primaryColor);
+    doc.text("INVOICE", 150, 25);
+    
+    doc.setFontSize(10);
+    doc.setTextColor(...grayColor);
+    doc.text(`No: ${transaction.id.slice(0, 8).toUpperCase()}`, 150, 33);
+    
+    // Line separator
+    doc.setDrawColor(...primaryColor);
+    doc.setLineWidth(0.5);
+    doc.line(20, 45, 190, 45);
+    
+    // Customer info box
+    doc.setFillColor(248, 249, 250);
+    doc.roundedRect(20, 52, 80, 35, 3, 3, 'F');
+    
+    doc.setFontSize(9);
+    doc.setTextColor(...grayColor);
+    doc.text("INFORMASI PELANGGAN", 25, 60);
+    
+    doc.setFontSize(12);
+    doc.setTextColor(...darkColor);
+    doc.text(transaction.customer_name || 'Pelanggan Umum', 25, 70);
+    
+    if (transaction.customer_phone) {
+      doc.setFontSize(10);
+      doc.text(`Telp: ${transaction.customer_phone}`, 25, 78);
+    }
+    
+    // Transaction info box
+    doc.setFillColor(248, 249, 250);
+    doc.roundedRect(110, 52, 80, 35, 3, 3, 'F');
+    
+    doc.setFontSize(9);
+    doc.setTextColor(...grayColor);
+    doc.text("DETAIL TRANSAKSI", 115, 60);
+    
+    doc.setFontSize(10);
+    doc.setTextColor(...darkColor);
+    doc.text(`Tanggal: ${formatDate(transaction.created_at)}`, 115, 70);
+    
+    const paymentMethodText = transaction.payment_method === 'cash' ? 'Tunai' :
+      transaction.payment_method === 'transfer' ? 'Transfer' :
+      transaction.payment_method === 'qris' ? 'QRIS' : 'Debit';
+    doc.text(`Metode: ${paymentMethodText}`, 115, 78);
+    
+    // Table header
+    doc.setFillColor(...primaryColor);
+    doc.rect(20, 95, 170, 10, 'F');
+    
+    doc.setFontSize(10);
+    doc.setTextColor(255, 255, 255);
+    doc.text("LAYANAN", 25, 102);
+    doc.text("HARGA", 165, 102);
+    
+    // Table content
+    doc.setTextColor(...darkColor);
+    doc.setFontSize(11);
+    doc.text(transaction.service_name, 25, 115);
+    doc.text(formatPrice(transaction.price), 165, 115);
+    
+    // Line under table
+    doc.setDrawColor(238, 238, 238);
+    doc.line(20, 120, 190, 120);
+    
+    // Total section
+    doc.setFontSize(10);
+    doc.setTextColor(...grayColor);
+    doc.text("Subtotal", 130, 135);
+    doc.setTextColor(...darkColor);
+    doc.text(formatPrice(transaction.price), 165, 135);
+    
+    doc.setDrawColor(...primaryColor);
+    doc.setLineWidth(0.5);
+    doc.line(130, 140, 190, 140);
+    
+    doc.setFontSize(14);
+    doc.setTextColor(...primaryColor);
+    doc.text("TOTAL", 130, 150);
+    doc.text(formatPrice(transaction.price), 165, 150);
+    
+    // Notes if exists
+    let footerY = 170;
+    if (transaction.notes) {
+      doc.setFillColor(248, 249, 250);
+      doc.roundedRect(20, 165, 170, 25, 3, 3, 'F');
+      
+      doc.setFontSize(9);
+      doc.setTextColor(...grayColor);
+      doc.text("CATATAN", 25, 173);
+      
+      doc.setFontSize(10);
+      doc.setTextColor(...darkColor);
+      doc.text(transaction.notes, 25, 182);
+      
+      footerY = 200;
+    }
+    
+    // Footer
+    doc.setDrawColor(238, 238, 238);
+    doc.line(20, footerY, 190, footerY);
+    
+    doc.setFontSize(10);
+    doc.setTextColor(...grayColor);
+    doc.text("Terima kasih atas kunjungan Anda!", 105, footerY + 10, { align: 'center' });
+    doc.text("Invoice ini merupakan bukti pembayaran yang sah", 105, footerY + 17, { align: 'center' });
+    doc.text(`${clinicName} - ${clinicPhone}`, 105, footerY + 24, { align: 'center' });
+    
+    // Save the PDF
+    doc.save(`Invoice-${transaction.id.slice(0, 8).toUpperCase()}.pdf`);
+    
+    toast({
+      title: "PDF Berhasil Diexport",
+      description: `Invoice telah disimpan sebagai PDF`,
+    });
+  };
+
   const totalToday = transactions
     .filter((t) => {
       const today = new Date().toDateString();
@@ -890,13 +1032,24 @@ const Cashier = () => {
                                 {formatPrice(transaction.price)}
                               </TableCell>
                               <TableCell className="text-center">
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => handlePrint(transaction)}
-                                >
-                                  <Printer className="h-4 w-4" />
-                                </Button>
+                                <div className="flex gap-1 justify-center">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => handlePrint(transaction)}
+                                    title="Print"
+                                  >
+                                    <Printer className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => handleExportPDF(transaction)}
+                                    title="Export PDF"
+                                  >
+                                    <FileDown className="h-4 w-4" />
+                                  </Button>
+                                </div>
                               </TableCell>
                             </TableRow>
                           ))}
