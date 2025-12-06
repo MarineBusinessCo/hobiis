@@ -346,134 +346,269 @@ const Cashier = () => {
   };
 
   const handlePrint = (transaction: any) => {
-    const printWindow = window.open('', '', 'width=302,height=600');
+    const printWindow = window.open('', '', 'width=800,height=600');
     if (!printWindow) return;
 
     const clinicName = settings?.website_name || "Klinik Sehat Harmoni";
     const clinicAddress = settings?.address || "Jl. Sehat Sejahtera No. 123";
     const clinicPhone = settings?.phone || "+62 812-3456-7890";
+    const clinicEmail = settings?.email || "";
+    const logoUrl = settings?.logo_url || "";
 
     const printContent = `
 <!DOCTYPE html>
 <html>
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Struk</title>
+  <title>Invoice - ${transaction.id.slice(0, 8).toUpperCase()}</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     @page { 
-      size: 80mm auto; 
-      margin: 0; 
-    }
-    @media print {
-      html, body { 
-        width: 80mm; 
-        margin: 0; 
-        padding: 0;
-      }
+      size: A4; 
+      margin: 15mm; 
     }
     body {
-      font-family: monospace, 'Courier New', Courier;
-      font-size: 12px;
-      line-height: 1.2;
-      width: 80mm;
-      max-width: 80mm;
-      padding: 2mm;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #333;
       background: white;
-      color: #000;
+      padding: 20px;
     }
-    .receipt {
-      width: 100%;
+    .invoice {
+      max-width: 800px;
+      margin: 0 auto;
+      background: white;
     }
-    .center { text-align: center; }
-    .bold { font-weight: bold; }
-    .large { font-size: 14px; }
-    .small { font-size: 10px; }
-    .line { 
-      border-top: 1px dashed #000; 
-      margin: 3px 0; 
-    }
-    .double-line { 
-      border-top: 2px solid #000; 
-      margin: 3px 0; 
-    }
-    .row {
+    .header {
       display: flex;
       justify-content: space-between;
-      margin: 2px 0;
+      align-items: flex-start;
+      border-bottom: 3px solid #4a7c59;
+      padding-bottom: 20px;
+      margin-bottom: 30px;
     }
-    .mb-1 { margin-bottom: 3px; }
-    .mb-2 { margin-bottom: 6px; }
-    .mt-1 { margin-top: 3px; }
-    .mt-2 { margin-top: 6px; }
+    .logo-section {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+    .logo {
+      max-height: 60px;
+      max-width: 60px;
+      object-fit: contain;
+    }
+    .clinic-info h1 {
+      font-size: 24px;
+      color: #4a7c59;
+      margin-bottom: 5px;
+    }
+    .clinic-info p {
+      font-size: 12px;
+      color: #666;
+    }
+    .invoice-title {
+      text-align: right;
+    }
+    .invoice-title h2 {
+      font-size: 28px;
+      color: #4a7c59;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+    .invoice-title p {
+      color: #666;
+      font-size: 12px;
+    }
+    .info-section {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 30px;
+    }
+    .info-box {
+      background: #f8f9fa;
+      padding: 15px 20px;
+      border-radius: 8px;
+      min-width: 200px;
+    }
+    .info-box h3 {
+      font-size: 12px;
+      text-transform: uppercase;
+      color: #888;
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }
+    .info-box p {
+      font-size: 14px;
+      color: #333;
+      margin: 3px 0;
+    }
+    .info-box .highlight {
+      font-weight: 600;
+      color: #4a7c59;
+    }
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 30px;
+    }
+    .items-table th {
+      background: #4a7c59;
+      color: white;
+      padding: 12px 15px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .items-table th:last-child {
+      text-align: right;
+    }
+    .items-table td {
+      padding: 15px;
+      border-bottom: 1px solid #eee;
+    }
+    .items-table td:last-child {
+      text-align: right;
+      font-weight: 500;
+    }
+    .totals {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 30px;
+    }
+    .totals-box {
+      width: 300px;
+    }
+    .totals-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
+    }
+    .totals-row.total {
+      border-bottom: none;
+      border-top: 2px solid #4a7c59;
+      padding-top: 12px;
+      margin-top: 5px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #4a7c59;
+    }
+    .notes {
+      background: #f8f9fa;
+      padding: 15px 20px;
+      border-radius: 8px;
+      margin-bottom: 30px;
+    }
+    .notes h3 {
+      font-size: 12px;
+      text-transform: uppercase;
+      color: #888;
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }
+    .footer {
+      text-align: center;
+      padding-top: 20px;
+      border-top: 1px solid #eee;
+      color: #888;
+      font-size: 12px;
+    }
+    .footer p {
+      margin: 5px 0;
+    }
+    .payment-badge {
+      display: inline-block;
+      background: #e8f5e9;
+      color: #2e7d32;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    @media print {
+      body { padding: 0; }
+      .invoice { max-width: none; }
+    }
   </style>
 </head>
 <body>
-  <div class="receipt">
-    <div class="center bold large mb-1">${clinicName}</div>
-    <div class="center small mb-1">${clinicAddress}</div>
-    <div class="center small mb-2">Telp: ${clinicPhone}</div>
-    
-    <div class="double-line"></div>
-    
-    <div class="row">
-      <span>Tanggal</span>
-      <span>${formatDate(transaction.created_at)}</span>
+  <div class="invoice">
+    <div class="header">
+      <div class="logo-section">
+        ${logoUrl ? `<img src="${logoUrl}" alt="Logo" class="logo" />` : ''}
+        <div class="clinic-info">
+          <h1>${clinicName}</h1>
+          <p>${clinicAddress}</p>
+          <p>Telp: ${clinicPhone}${clinicEmail ? ` | Email: ${clinicEmail}` : ''}</p>
+        </div>
+      </div>
+      <div class="invoice-title">
+        <h2>Invoice</h2>
+        <p>No: ${transaction.id.slice(0, 8).toUpperCase()}</p>
+      </div>
     </div>
-    <div class="row">
-      <span>No.Trans</span>
-      <span>${transaction.id.slice(0, 8).toUpperCase()}</span>
+
+    <div class="info-section">
+      <div class="info-box">
+        <h3>Informasi Pelanggan</h3>
+        <p class="highlight">${transaction.customer_name || 'Pelanggan Umum'}</p>
+        ${transaction.customer_phone ? `<p>Telp: ${transaction.customer_phone}</p>` : ''}
+      </div>
+      <div class="info-box">
+        <h3>Detail Transaksi</h3>
+        <p><strong>Tanggal:</strong> ${formatDate(transaction.created_at)}</p>
+        <p><strong>Metode:</strong> <span class="payment-badge">${
+          transaction.payment_method === 'cash' ? 'Tunai' :
+          transaction.payment_method === 'transfer' ? 'Transfer' :
+          transaction.payment_method === 'qris' ? 'QRIS' : 'Debit'
+        }</span></p>
+      </div>
     </div>
-    ${transaction.customer_name ? `
-    <div class="row">
-      <span>Pasien</span>
-      <span>${transaction.customer_name}</span>
+
+    <table class="items-table">
+      <thead>
+        <tr>
+          <th>Layanan</th>
+          <th>Harga</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>${transaction.service_name}</td>
+          <td>${formatPrice(transaction.price)}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="totals">
+      <div class="totals-box">
+        <div class="totals-row">
+          <span>Subtotal</span>
+          <span>${formatPrice(transaction.price)}</span>
+        </div>
+        <div class="totals-row total">
+          <span>Total</span>
+          <span>${formatPrice(transaction.price)}</span>
+        </div>
+      </div>
     </div>
-    ` : ''}
-    ${transaction.customer_phone ? `
-    <div class="row">
-      <span>Telepon</span>
-      <span>${transaction.customer_phone}</span>
-    </div>
-    ` : ''}
-    
-    <div class="line"></div>
-    
-    <div class="bold mb-1">LAYANAN:</div>
-    <div class="row">
-      <span>${transaction.service_name}</span>
-      <span>${formatPrice(transaction.price)}</span>
-    </div>
-    
-    <div class="double-line"></div>
-    
-    <div class="row bold large">
-      <span>TOTAL</span>
-      <span>${formatPrice(transaction.price)}</span>
-    </div>
-    <div class="row">
-      <span>Bayar</span>
-      <span>${transaction.payment_method === 'cash' ? 'Tunai' :
-        transaction.payment_method === 'transfer' ? 'Transfer' :
-        transaction.payment_method === 'qris' ? 'QRIS' : 'Debit'}</span>
-    </div>
-    
+
     ${transaction.notes ? `
-    <div class="line"></div>
-    <div class="small">
-      <div class="bold">Catatan:</div>
-      <div>${transaction.notes}</div>
+    <div class="notes">
+      <h3>Catatan</h3>
+      <p>${transaction.notes}</p>
     </div>
     ` : ''}
-    
-    <div class="double-line"></div>
-    
-    <div class="center small mt-1">Terima kasih</div>
-    <div class="center small">atas kunjungan Anda</div>
-    <div class="center small mt-1">--------------------------------</div>
-    <div class="center small bold">STRUK INI BUKTI PEMBAYARAN SAH</div>
-    <div class="center small mt-2">.</div>
+
+    <div class="footer">
+      <p><strong>Terima kasih atas kunjungan Anda!</strong></p>
+      <p>Invoice ini merupakan bukti pembayaran yang sah</p>
+      <p>${clinicName} - ${clinicPhone}</p>
+    </div>
   </div>
 </body>
 </html>
