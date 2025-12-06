@@ -900,6 +900,147 @@ const Cashier = () => {
     });
   };
 
+  // Export PDF versi Thermal 80mm
+  const handleExportPDFThermal = (transaction: any) => {
+    // Create PDF with 80mm width (approximately 226 points)
+    const doc = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: [80, 150] // 80mm width, auto height
+    });
+    
+    const clinicName = settings?.website_name || "Klinik Sehat Harmoni";
+    const clinicAddress = settings?.address || "Jl. Sehat Sejahtera No. 123";
+    const clinicPhone = settings?.phone || "+62 812-3456-7890";
+    
+    const pageWidth = 80;
+    const centerX = pageWidth / 2;
+    let y = 8;
+    
+    // Header - Clinic name
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text(clinicName, centerX, y, { align: 'center' });
+    y += 5;
+    
+    // Address
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    doc.text(clinicAddress, centerX, y, { align: 'center' });
+    y += 4;
+    
+    // Phone
+    doc.text(`Telp: ${clinicPhone}`, centerX, y, { align: 'center' });
+    y += 6;
+    
+    // Double line
+    doc.setLineWidth(0.5);
+    doc.line(5, y, 75, y);
+    y += 5;
+    
+    // Transaction info
+    doc.setFontSize(8);
+    doc.text('Tanggal', 5, y);
+    doc.text(formatDate(transaction.created_at), 75, y, { align: 'right' });
+    y += 4;
+    
+    doc.text('No.Trans', 5, y);
+    doc.text(transaction.id.slice(0, 8).toUpperCase(), 75, y, { align: 'right' });
+    y += 4;
+    
+    if (transaction.customer_name) {
+      doc.text('Pasien', 5, y);
+      doc.text(transaction.customer_name, 75, y, { align: 'right' });
+      y += 4;
+    }
+    
+    if (transaction.customer_phone) {
+      doc.text('Telepon', 5, y);
+      doc.text(transaction.customer_phone, 75, y, { align: 'right' });
+      y += 4;
+    }
+    
+    // Dashed line
+    y += 2;
+    doc.setLineDashPattern([1, 1], 0);
+    doc.line(5, y, 75, y);
+    doc.setLineDashPattern([], 0);
+    y += 5;
+    
+    // Service
+    doc.setFont('helvetica', 'bold');
+    doc.text('LAYANAN:', 5, y);
+    y += 4;
+    
+    doc.setFont('helvetica', 'normal');
+    doc.text(transaction.service_name, 5, y);
+    doc.text(formatPrice(transaction.price), 75, y, { align: 'right' });
+    y += 6;
+    
+    // Double line
+    doc.setLineWidth(0.5);
+    doc.line(5, y, 75, y);
+    y += 5;
+    
+    // Total
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'bold');
+    doc.text('TOTAL', 5, y);
+    doc.text(formatPrice(transaction.price), 75, y, { align: 'right' });
+    y += 4;
+    
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    const paymentMethodText = transaction.payment_method === 'cash' ? 'Tunai' :
+      transaction.payment_method === 'transfer' ? 'Transfer' :
+      transaction.payment_method === 'qris' ? 'QRIS' : 'Debit';
+    doc.text('Bayar', 5, y);
+    doc.text(paymentMethodText, 75, y, { align: 'right' });
+    y += 4;
+    
+    // Notes if exists
+    if (transaction.notes) {
+      y += 2;
+      doc.setLineDashPattern([1, 1], 0);
+      doc.line(5, y, 75, y);
+      doc.setLineDashPattern([], 0);
+      y += 4;
+      
+      doc.setFont('helvetica', 'bold');
+      doc.text('Catatan:', 5, y);
+      y += 4;
+      doc.setFont('helvetica', 'normal');
+      doc.text(transaction.notes, 5, y);
+      y += 4;
+    }
+    
+    // Footer
+    y += 3;
+    doc.setLineWidth(0.5);
+    doc.line(5, y, 75, y);
+    y += 5;
+    
+    doc.setFontSize(8);
+    doc.text('Terima kasih', centerX, y, { align: 'center' });
+    y += 4;
+    doc.text('atas kunjungan Anda', centerX, y, { align: 'center' });
+    y += 5;
+    
+    doc.text('--------------------------------', centerX, y, { align: 'center' });
+    y += 4;
+    
+    doc.setFont('helvetica', 'bold');
+    doc.text('STRUK INI BUKTI PEMBAYARAN SAH', centerX, y, { align: 'center' });
+    
+    // Save the PDF
+    doc.save(`Struk-${transaction.id.slice(0, 8).toUpperCase()}.pdf`);
+    
+    toast({
+      title: "PDF Struk Berhasil Diexport",
+      description: `Struk 80mm telah disimpan sebagai PDF`,
+    });
+  };
+
   const totalToday = transactions
     .filter((t) => {
       const today = new Date().toDateString();
@@ -1183,9 +1324,13 @@ const Cashier = () => {
                                       Print A4 Desktop
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />
+                                    <DropdownMenuItem onClick={() => handleExportPDFThermal(transaction)}>
+                                      <FileDown className="h-4 w-4 mr-2" />
+                                      Export PDF 80mm
+                                    </DropdownMenuItem>
                                     <DropdownMenuItem onClick={() => handleExportPDF(transaction)}>
                                       <FileDown className="h-4 w-4 mr-2" />
-                                      Export PDF
+                                      Export PDF A4
                                     </DropdownMenuItem>
                                   </DropdownMenuContent>
                                 </DropdownMenu>
