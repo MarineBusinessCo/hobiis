@@ -380,13 +380,17 @@ const Cashier = () => {
       font-family: monospace, 'Courier New', Courier;
       font-size: 12px;
       line-height: 1.2;
-      width: 80mm;
-      max-width: 80mm;
-      padding: 2mm;
+      width: 78mm; /* Sedikit kurang dari 80mm untuk margin aman */
+      max-width: 78mm;
+      margin: 0 auto;
+      padding: 0;
       background: white;
       color: #000;
     }
-    .receipt { width: 100%; }
+    .receipt { 
+      width: 100%; 
+      padding: 2mm;
+    }
     .center { text-align: center; }
     .bold { font-weight: bold; }
     .large { font-size: 14px; }
@@ -398,12 +402,19 @@ const Cashier = () => {
     .mb-2 { margin-bottom: 6px; }
     .mt-1 { margin-top: 3px; }
     .mt-2 { margin-top: 6px; }
+    .address {
+      display: block;
+      width: 100%;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      white-space: normal;
+    }
   </style>
 </head>
 <body>
   <div class="receipt">
     <div class="center bold large mb-1">${clinicName}</div>
-    <div class="center small mb-1">${clinicAddress}</div>
+    <div class="center small mb-1 address">${clinicAddress}</div>
     <div class="center small mb-2">Telp: ${clinicPhone}</div>
     
     <div class="double-line"></div>
@@ -447,7 +458,7 @@ const Cashier = () => {
       <span>Bayar</span>
       <span>${transaction.payment_method === 'cash' ? 'Tunai' :
         transaction.payment_method === 'transfer' ? 'Transfer' :
-        transaction.payment_method === 'qris' ? 'QRIS' : 'Debit'}</span>
+          transaction.payment_method === 'qris' ? 'QRIS' : 'Debit'}</span>
     </div>
     
     ${transaction.notes ? `
@@ -696,11 +707,10 @@ const Cashier = () => {
       <div class="info-box">
         <h3>Detail Transaksi</h3>
         <p><strong>Tanggal:</strong> ${formatDate(transaction.created_at)}</p>
-        <p><strong>Metode:</strong> <span class="payment-badge">${
-          transaction.payment_method === 'cash' ? 'Tunai' :
-          transaction.payment_method === 'transfer' ? 'Transfer' :
+        <p><strong>Metode:</strong> <span class="payment-badge">${transaction.payment_method === 'cash' ? 'Tunai' :
+        transaction.payment_method === 'transfer' ? 'Transfer' :
           transaction.payment_method === 'qris' ? 'QRIS' : 'Debit'
-        }</span></p>
+      }</span></p>
       </div>
     </div>
 
@@ -761,139 +771,139 @@ const Cashier = () => {
 
   const handleExportPDF = (transaction: any) => {
     const doc = new jsPDF();
-    
+
     const clinicName = settings?.website_name || "Klinik Sehat Harmoni";
     const clinicAddress = settings?.address || "Jl. Sehat Sejahtera No. 123";
     const clinicPhone = settings?.phone || "+62 812-3456-7890";
     const clinicEmail = settings?.email || "";
-    
+
     const primaryColor: [number, number, number] = [74, 124, 89];
     const grayColor: [number, number, number] = [102, 102, 102];
     const darkColor: [number, number, number] = [51, 51, 51];
-    
+
     // Header
     doc.setFontSize(20);
     doc.setTextColor(...primaryColor);
     doc.text(clinicName, 20, 25);
-    
+
     doc.setFontSize(10);
     doc.setTextColor(...grayColor);
     doc.text(clinicAddress, 20, 33);
     doc.text(`Telp: ${clinicPhone}${clinicEmail ? ` | Email: ${clinicEmail}` : ''}`, 20, 39);
-    
+
     // Invoice title
     doc.setFontSize(24);
     doc.setTextColor(...primaryColor);
     doc.text("INVOICE", 150, 25);
-    
+
     doc.setFontSize(10);
     doc.setTextColor(...grayColor);
     doc.text(`No: ${transaction.id.slice(0, 8).toUpperCase()}`, 150, 33);
-    
+
     // Line separator
     doc.setDrawColor(...primaryColor);
     doc.setLineWidth(0.5);
     doc.line(20, 45, 190, 45);
-    
+
     // Customer info box
     doc.setFillColor(248, 249, 250);
     doc.roundedRect(20, 52, 80, 35, 3, 3, 'F');
-    
+
     doc.setFontSize(9);
     doc.setTextColor(...grayColor);
     doc.text("INFORMASI PELANGGAN", 25, 60);
-    
+
     doc.setFontSize(12);
     doc.setTextColor(...darkColor);
     doc.text(transaction.customer_name || 'Pelanggan Umum', 25, 70);
-    
+
     if (transaction.customer_phone) {
       doc.setFontSize(10);
       doc.text(`Telp: ${transaction.customer_phone}`, 25, 78);
     }
-    
+
     // Transaction info box
     doc.setFillColor(248, 249, 250);
     doc.roundedRect(110, 52, 80, 35, 3, 3, 'F');
-    
+
     doc.setFontSize(9);
     doc.setTextColor(...grayColor);
     doc.text("DETAIL TRANSAKSI", 115, 60);
-    
+
     doc.setFontSize(10);
     doc.setTextColor(...darkColor);
     doc.text(`Tanggal: ${formatDate(transaction.created_at)}`, 115, 70);
-    
+
     const paymentMethodText = transaction.payment_method === 'cash' ? 'Tunai' :
       transaction.payment_method === 'transfer' ? 'Transfer' :
-      transaction.payment_method === 'qris' ? 'QRIS' : 'Debit';
+        transaction.payment_method === 'qris' ? 'QRIS' : 'Debit';
     doc.text(`Metode: ${paymentMethodText}`, 115, 78);
-    
+
     // Table header
     doc.setFillColor(...primaryColor);
     doc.rect(20, 95, 170, 10, 'F');
-    
+
     doc.setFontSize(10);
     doc.setTextColor(255, 255, 255);
     doc.text("LAYANAN", 25, 102);
     doc.text("HARGA", 165, 102);
-    
+
     // Table content
     doc.setTextColor(...darkColor);
     doc.setFontSize(11);
     doc.text(transaction.service_name, 25, 115);
     doc.text(formatPrice(transaction.price), 165, 115);
-    
+
     // Line under table
     doc.setDrawColor(238, 238, 238);
     doc.line(20, 120, 190, 120);
-    
+
     // Total section
     doc.setFontSize(10);
     doc.setTextColor(...grayColor);
     doc.text("Subtotal", 130, 135);
     doc.setTextColor(...darkColor);
     doc.text(formatPrice(transaction.price), 165, 135);
-    
+
     doc.setDrawColor(...primaryColor);
     doc.setLineWidth(0.5);
     doc.line(130, 140, 190, 140);
-    
+
     doc.setFontSize(14);
     doc.setTextColor(...primaryColor);
     doc.text("TOTAL", 130, 150);
     doc.text(formatPrice(transaction.price), 165, 150);
-    
+
     // Notes if exists
     let footerY = 170;
     if (transaction.notes) {
       doc.setFillColor(248, 249, 250);
       doc.roundedRect(20, 165, 170, 25, 3, 3, 'F');
-      
+
       doc.setFontSize(9);
       doc.setTextColor(...grayColor);
       doc.text("CATATAN", 25, 173);
-      
+
       doc.setFontSize(10);
       doc.setTextColor(...darkColor);
       doc.text(transaction.notes, 25, 182);
-      
+
       footerY = 200;
     }
-    
+
     // Footer
     doc.setDrawColor(238, 238, 238);
     doc.line(20, footerY, 190, footerY);
-    
+
     doc.setFontSize(10);
     doc.setTextColor(...grayColor);
     doc.text("Terima kasih atas kunjungan Anda!", 105, footerY + 10, { align: 'center' });
     doc.text("Invoice ini merupakan bukti pembayaran yang sah", 105, footerY + 17, { align: 'center' });
     doc.text(`${clinicName} - ${clinicPhone}`, 105, footerY + 24, { align: 'center' });
-    
+
     // Save the PDF
     doc.save(`Invoice-${transaction.id.slice(0, 8).toUpperCase()}.pdf`);
-    
+
     toast({
       title: "PDF Berhasil Diexport",
       description: `Invoice telah disimpan sebagai PDF`,
@@ -908,96 +918,97 @@ const Cashier = () => {
       unit: 'mm',
       format: [80, 150] // 80mm width, auto height
     });
-    
+
     const clinicName = settings?.website_name || "Klinik Sehat Harmoni";
     const clinicAddress = settings?.address || "Jl. Sehat Sejahtera No. 123";
     const clinicPhone = settings?.phone || "+62 812-3456-7890";
-    
+
     const pageWidth = 80;
     const centerX = pageWidth / 2;
     let y = 8;
-    
+
     // Header - Clinic name
     doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
     doc.text(clinicName, centerX, y, { align: 'center' });
     y += 5;
-    
+
     // Address
     doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');
-    doc.text(clinicAddress, centerX, y, { align: 'center' });
-    y += 4;
-    
+    const addressLines = doc.splitTextToSize(clinicAddress, 70); // Max width 70mm
+    doc.text(addressLines, centerX, y, { align: 'center' });
+    y += (addressLines.length * 3.5); // Adjust spacing based on lines
+
     // Phone
     doc.text(`Telp: ${clinicPhone}`, centerX, y, { align: 'center' });
     y += 6;
-    
+
     // Double line
     doc.setLineWidth(0.5);
     doc.line(5, y, 75, y);
     y += 5;
-    
+
     // Transaction info
     doc.setFontSize(8);
     doc.text('Tanggal', 5, y);
     doc.text(formatDate(transaction.created_at), 75, y, { align: 'right' });
     y += 4;
-    
+
     doc.text('No.Trans', 5, y);
     doc.text(transaction.id.slice(0, 8).toUpperCase(), 75, y, { align: 'right' });
     y += 4;
-    
+
     if (transaction.customer_name) {
       doc.text('Pasien', 5, y);
       doc.text(transaction.customer_name, 75, y, { align: 'right' });
       y += 4;
     }
-    
+
     if (transaction.customer_phone) {
       doc.text('Telepon', 5, y);
       doc.text(transaction.customer_phone, 75, y, { align: 'right' });
       y += 4;
     }
-    
+
     // Dashed line
     y += 2;
     doc.setLineDashPattern([1, 1], 0);
     doc.line(5, y, 75, y);
     doc.setLineDashPattern([], 0);
     y += 5;
-    
+
     // Service
     doc.setFont('helvetica', 'bold');
     doc.text('LAYANAN:', 5, y);
     y += 4;
-    
+
     doc.setFont('helvetica', 'normal');
     doc.text(transaction.service_name, 5, y);
     doc.text(formatPrice(transaction.price), 75, y, { align: 'right' });
     y += 6;
-    
+
     // Double line
     doc.setLineWidth(0.5);
     doc.line(5, y, 75, y);
     y += 5;
-    
+
     // Total
     doc.setFontSize(10);
     doc.setFont('helvetica', 'bold');
     doc.text('TOTAL', 5, y);
     doc.text(formatPrice(transaction.price), 75, y, { align: 'right' });
     y += 4;
-    
+
     doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');
     const paymentMethodText = transaction.payment_method === 'cash' ? 'Tunai' :
       transaction.payment_method === 'transfer' ? 'Transfer' :
-      transaction.payment_method === 'qris' ? 'QRIS' : 'Debit';
+        transaction.payment_method === 'qris' ? 'QRIS' : 'Debit';
     doc.text('Bayar', 5, y);
     doc.text(paymentMethodText, 75, y, { align: 'right' });
     y += 4;
-    
+
     // Notes if exists
     if (transaction.notes) {
       y += 2;
@@ -1005,7 +1016,7 @@ const Cashier = () => {
       doc.line(5, y, 75, y);
       doc.setLineDashPattern([], 0);
       y += 4;
-      
+
       doc.setFont('helvetica', 'bold');
       doc.text('Catatan:', 5, y);
       y += 4;
@@ -1013,28 +1024,28 @@ const Cashier = () => {
       doc.text(transaction.notes, 5, y);
       y += 4;
     }
-    
+
     // Footer
     y += 3;
     doc.setLineWidth(0.5);
     doc.line(5, y, 75, y);
     y += 5;
-    
+
     doc.setFontSize(8);
     doc.text('Terima kasih', centerX, y, { align: 'center' });
     y += 4;
     doc.text('atas kunjungan Anda', centerX, y, { align: 'center' });
     y += 5;
-    
+
     doc.text('--------------------------------', centerX, y, { align: 'center' });
     y += 4;
-    
+
     doc.setFont('helvetica', 'bold');
     doc.text('STRUK INI BUKTI PEMBAYARAN SAH', centerX, y, { align: 'center' });
-    
+
     // Save the PDF
     doc.save(`Struk-${transaction.id.slice(0, 8).toUpperCase()}.pdf`);
-    
+
     toast({
       title: "PDF Struk Berhasil Diexport",
       description: `Struk 80mm telah disimpan sebagai PDF`,
