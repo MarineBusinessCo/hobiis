@@ -84,7 +84,7 @@ const Services = () => {
                     {service.duration_minutes && (
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Clock className="w-4 h-4 text-primary" />
-                        <span>{service.duration_minutes} menit</span>
+                        <span>{service.duration_minutes} {service.duration_unit || 'menit'}</span>
                       </div>
                     )}
                   </div>
