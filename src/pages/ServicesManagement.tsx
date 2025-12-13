@@ -10,6 +10,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Plus, Pencil, Trash2 } from "lucide-react";
 
@@ -26,7 +28,9 @@ const ServicesManagement = () => {
     description: "",
     price: "",
     duration_minutes: "",
+    duration_unit: "menit",
     is_active: true,
+    show_on_home: true,
   });
 
   useEffect(() => {
@@ -64,7 +68,9 @@ const ServicesManagement = () => {
       description: "",
       price: "",
       duration_minutes: "",
+      duration_unit: "menit",
       is_active: true,
+      show_on_home: true,
     });
     setEditingService(null);
   };
@@ -76,7 +82,9 @@ const ServicesManagement = () => {
       description: service.description || "",
       price: service.price.toString(),
       duration_minutes: service.duration_minutes?.toString() || "",
-      is_active: service.is_active,
+      duration_unit: service.duration_unit || "menit",
+      is_active: service.is_active ?? true,
+      show_on_home: service.show_on_home ?? true,
     });
     setDialogOpen(true);
   };
@@ -113,7 +121,9 @@ const ServicesManagement = () => {
       description: formData.description || null,
       price: parseFloat(formData.price),
       duration_minutes: formData.duration_minutes ? parseInt(formData.duration_minutes) : null,
+      duration_unit: formData.duration_unit,
       is_active: formData.is_active,
+      show_on_home: formData.show_on_home,
     };
 
     let error;
@@ -220,15 +230,32 @@ const ServicesManagement = () => {
                     />
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="duration">Durasi (menit)</Label>
-                    <Input
-                      id="duration"
-                      type="number"
-                      value={formData.duration_minutes}
-                      onChange={(e) => setFormData({ ...formData, duration_minutes: e.target.value })}
-                      min="0"
-                    />
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="duration">Durasi</Label>
+                      <Input
+                        id="duration"
+                        type="number"
+                        value={formData.duration_minutes}
+                        onChange={(e) => setFormData({ ...formData, duration_minutes: e.target.value })}
+                        min="0"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="duration_unit">Satuan</Label>
+                      <Select 
+                        value={formData.duration_unit} 
+                        onValueChange={(value) => setFormData({ ...formData, duration_unit: value })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="menit">Menit</SelectItem>
+                          <SelectItem value="sesi">Sesi</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
 
                   <div className="flex items-center space-x-2">
@@ -238,6 +265,24 @@ const ServicesManagement = () => {
                       onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
                     />
                     <Label htmlFor="is_active">Layanan Aktif</Label>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Tampilkan di Halaman Home</Label>
+                    <RadioGroup
+                      value={formData.show_on_home ? "yes" : "no"}
+                      onValueChange={(value) => setFormData({ ...formData, show_on_home: value === "yes" })}
+                      className="flex gap-4"
+                    >
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="yes" id="show_yes" />
+                        <Label htmlFor="show_yes" className="font-normal">Ya</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="no" id="show_no" />
+                        <Label htmlFor="show_no" className="font-normal">Tidak</Label>
+                      </div>
+                    </RadioGroup>
                   </div>
 
                   <Button type="submit" className="w-full bg-gradient-primary" disabled={loading}>
@@ -269,6 +314,7 @@ const ServicesManagement = () => {
                     <TableHead className="text-right">Harga</TableHead>
                     <TableHead className="text-center">Durasi</TableHead>
                     <TableHead className="text-center">Status</TableHead>
+                    <TableHead className="text-center">Home</TableHead>
                     <TableHead className="text-center">Aksi</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -278,7 +324,14 @@ const ServicesManagement = () => {
                       <TableCell className="font-medium">{service.name}</TableCell>
                       <TableCell className="max-w-xs truncate">{service.description || "-"}</TableCell>
                       <TableCell className="text-right font-semibold">{formatPrice(service.price)}</TableCell>
-                      <TableCell className="text-center">{service.duration_minutes ? `${service.duration_minutes} mnt` : "-"}</TableCell>
+                      <TableCell className="text-center">
+                        {service.duration_minutes ? `${service.duration_minutes} ${service.duration_unit || 'menit'}` : "-"}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <span className={`px-2 py-1 rounded text-xs ${service.show_on_home ? "bg-blue-100 text-blue-800" : "bg-gray-100 text-gray-800"}`}>
+                          {service.show_on_home ? "Ya" : "Tidak"}
+                        </span>
+                      </TableCell>
                       <TableCell className="text-center">
                         <span className={`px-2 py-1 rounded text-xs ${service.is_active ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}`}>
                           {service.is_active ? "Aktif" : "Nonaktif"}
