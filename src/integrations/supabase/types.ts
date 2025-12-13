@@ -96,30 +96,36 @@ export type Database = {
           created_at: string | null
           description: string | null
           duration_minutes: number | null
+          duration_unit: string | null
           id: string
           is_active: boolean | null
           name: string
           price: number
+          show_on_home: boolean | null
           updated_at: string | null
         }
         Insert: {
           created_at?: string | null
           description?: string | null
           duration_minutes?: number | null
+          duration_unit?: string | null
           id?: string
           is_active?: boolean | null
           name: string
           price: number
+          show_on_home?: boolean | null
           updated_at?: string | null
         }
         Update: {
           created_at?: string | null
           description?: string | null
           duration_minutes?: number | null
+          duration_unit?: string | null
           id?: string
           is_active?: boolean | null
           name?: string
           price?: number
+          show_on_home?: boolean | null
           updated_at?: string | null
         }
         Relationships: []

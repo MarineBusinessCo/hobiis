@@ -5,10 +5,23 @@ import Footer from "@/components/Footer";
 import Hero from "@/components/Hero";
 import ServiceCard from "@/components/ServiceCard";
 import TestimonialSlider from "@/components/TestimonialSlider";
-import { Activity, MessageSquare, Droplet, GraduationCap, Brain } from "lucide-react";
+import { Sparkles } from "lucide-react";
+
+interface Service {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  duration_minutes: number | null;
+  duration_unit: string | null;
+  is_active: boolean | null;
+  show_on_home: boolean | null;
+}
 
 const Index = () => {
   const [user, setUser] = useState<any>(null);
+  const [services, setServices] = useState<Service[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -22,33 +35,23 @@ const Index = () => {
     return () => subscription.unsubscribe();
   }, []);
 
-  const services = [
-    {
-      icon: Activity,
-      title: "Acupressure Therapy",
-      description: "Terapi pijat titik akupresur membantu melancarkan aliran energi, mengurangi nyeri otot, stres, dan meningkatkan vitalitas tubuh tanpa obat-obatan."
-    },
-    {
-      icon: MessageSquare,
-      title: "Konsultasi",
-      description: "Dapatkan saran profesional dari terapis kami untuk menemukan jenis terapi yang paling sesuai dengan kebutuhan dan kondisi kesehatan Anda."
-    },
-    {
-      icon: Droplet,
-      title: "Bekam",
-      description: "Terapi bekam tradisional untuk detoksifikasi tubuh, melancarkan peredaran darah, dan mengatasi pegal serta kelelahan kronis."
-    },
-    {
-      icon: GraduationCap,
-      title: "Training / Seminar",
-      description: "Program pelatihan dan seminar rutin bagi terapis atau masyarakat umum yang ingin belajar teknik terapi alami secara ilmiah dan praktis."
-    },
-    {
-      icon: Brain,
-      title: "Hipnotherapy",
-      description: "Membantu mengatasi stres, kecemasan, kebiasaan buruk, serta meningkatkan fokus dan rasa percaya diri melalui terapi pikiran bawah sadar."
+  useEffect(() => {
+    fetchServices();
+  }, []);
+
+  const fetchServices = async () => {
+    const { data, error } = await supabase
+      .from("services")
+      .select("*")
+      .eq("is_active", true)
+      .eq("show_on_home", true)
+      .order("name");
+
+    if (!error && data) {
+      setServices(data);
     }
-  ];
+    setLoading(false);
+  };
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -65,16 +68,22 @@ const Index = () => {
             <p className="text-center text-muted-foreground mb-12 max-w-2xl mx-auto">
               Kami menyediakan berbagai terapi alami yang disesuaikan dengan kebutuhan kesehatan Anda
             </p>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {services.map((service, index) => (
-                <ServiceCard
-                  key={index}
-                  icon={service.icon}
-                  title={service.title}
-                  description={service.description}
-                />
-              ))}
-            </div>
+            {loading ? (
+              <div className="text-center text-muted-foreground">Memuat layanan...</div>
+            ) : services.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {services.map((service) => (
+                  <ServiceCard
+                    key={service.id}
+                    icon={Sparkles}
+                    title={service.name}
+                    description={service.description || ""}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="text-center text-muted-foreground">Belum ada layanan yang tersedia</div>
+            )}
           </div>
         </section>
 
