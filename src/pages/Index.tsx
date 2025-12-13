@@ -78,6 +78,8 @@ const Index = () => {
                     icon={Sparkles}
                     title={service.name}
                     description={service.description || ""}
+                    duration={service.duration_minutes}
+                    durationUnit={service.duration_unit}
                   />
                 ))}
               </div>
