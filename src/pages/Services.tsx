@@ -31,6 +31,7 @@ const Services = () => {
       .from("services")
       .select("*")
       .eq("is_active", true)
+      .eq("show_on_home", true)
       .order("name");
 
     if (!error && data) {
