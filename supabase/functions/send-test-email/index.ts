@@ -1,5 +1,4 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -22,17 +21,12 @@ const handler = async (req: Request): Promise<Response> => {
 
     console.log("Sending test email to:", to_email);
 
-    const smtpHost = Deno.env.get("SMTP_HOST");
-    const smtpPort = Deno.env.get("SMTP_PORT");
-    const smtpUser = Deno.env.get("SMTP_USER");
-    const smtpPass = Deno.env.get("SMTP_PASS");
-    const smtpFromEmail = Deno.env.get("SMTP_FROM_EMAIL");
-    const smtpFromName = Deno.env.get("SMTP_FROM_NAME");
+    const resendApiKey = Deno.env.get("RESEND_API_KEY");
 
-    if (!smtpHost || !smtpPort || !smtpUser || !smtpPass || !smtpFromEmail) {
-      console.error("SMTP configuration incomplete");
+    if (!resendApiKey) {
+      console.error("RESEND_API_KEY not configured");
       return new Response(
-        JSON.stringify({ error: "Konfigurasi SMTP belum lengkap" }),
+        JSON.stringify({ error: "RESEND_API_KEY belum dikonfigurasi" }),
         {
           status: 400,
           headers: { "Content-Type": "application/json", ...corsHeaders },
@@ -40,19 +34,7 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    console.log("SMTP Config:", { host: smtpHost, port: smtpPort, user: smtpUser, from: smtpFromEmail });
-
-    const client = new SMTPClient({
-      connection: {
-        hostname: smtpHost,
-        port: parseInt(smtpPort),
-        tls: true,
-        auth: {
-          username: smtpUser,
-          password: smtpPass,
-        },
-      },
-    });
+    const smtpFromName = Deno.env.get("SMTP_FROM_NAME") || "Rumah Sehat Hobiis";
 
     const htmlContent = `
       <!DOCTYPE html>
@@ -67,11 +49,11 @@ const handler = async (req: Request): Promise<Response> => {
         </div>
         <div style="padding: 20px; background: #f9f9f9; border-radius: 10px; margin-top: 20px;">
           <p>Halo,</p>
-          <p>Email ini adalah test untuk memastikan konfigurasi SMTP Anda sudah benar.</p>
+          <p>Email ini adalah test untuk memastikan konfigurasi email Anda sudah benar.</p>
           <p>Jika Anda menerima email ini, berarti pengaturan email sudah berfungsi dengan baik!</p>
           <hr style="border: none; border-top: 1px solid #ddd; margin: 20px 0;">
           <p style="color: #666; font-size: 12px;">
-            Email dikirim dari: ${smtpFromName || 'Sistem'} (${smtpFromEmail})<br>
+            Email dikirim dari: ${smtpFromName}<br>
             Waktu: ${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB
           </p>
         </div>
@@ -79,17 +61,28 @@ const handler = async (req: Request): Promise<Response> => {
       </html>
     `;
 
-    await client.send({
-      from: smtpFromName ? `${smtpFromName} <${smtpFromEmail}>` : smtpFromEmail,
-      to: to_email,
-      subject: "🧪 Test Email - Konfigurasi SMTP Berhasil",
-      content: "Test email berhasil dikirim!",
-      html: htmlContent,
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${resendApiKey}`,
+      },
+      body: JSON.stringify({
+        from: `${smtpFromName} <onboarding@resend.dev>`,
+        to: [to_email],
+        subject: '🧪 Test Email - Konfigurasi Email Berhasil',
+        html: htmlContent,
+      }),
     });
 
-    await client.close();
+    const data = await res.json();
 
-    console.log("Test email sent successfully to:", to_email);
+    if (!res.ok) {
+      console.error("Resend API error:", data);
+      throw new Error(data.message || "Failed to send email");
+    }
+
+    console.log("Test email sent successfully:", data);
 
     return new Response(
       JSON.stringify({ success: true, message: "Email test berhasil dikirim!" }),
