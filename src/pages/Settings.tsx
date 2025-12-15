@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Settings as SettingsIcon, Upload, X } from "lucide-react";
+import { Loader2, Settings as SettingsIcon, Upload, X, Mail, Send, CheckCircle } from "lucide-react";
 
 const Settings = () => {
   const navigate = useNavigate();
@@ -17,6 +17,8 @@ const Settings = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
+  const [testEmailAddress, setTestEmailAddress] = useState("");
   const [user, setUser] = useState<any>(null);
   const [settingsId, setSettingsId] = useState<string>("");
   const [logoPreview, setLogoPreview] = useState<string>("");
@@ -252,6 +254,44 @@ const Settings = () => {
     }
   };
 
+  const handleSendTestEmail = async () => {
+    if (!testEmailAddress) {
+      toast({
+        title: "Error",
+        description: "Masukkan alamat email tujuan",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setSendingTestEmail(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('send-test-email', {
+        body: { to_email: testEmailAddress }
+      });
+
+      if (error) throw error;
+
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+
+      toast({
+        title: "Berhasil",
+        description: "Email test berhasil dikirim!",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Gagal mengirim email test",
+        variant: "destructive",
+      });
+    } finally {
+      setSendingTestEmail(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -389,6 +429,61 @@ const Settings = () => {
                     />
                   </div>
                 ))}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Mail className="w-5 h-5" />
+                  Pengaturan SMTP Email
+                </CardTitle>
+                <CardDescription>Konfigurasi server email untuk notifikasi</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="bg-muted/50 p-4 rounded-lg space-y-3">
+                  <div className="flex items-center gap-2 text-sm">
+                    <CheckCircle className="w-4 h-4 text-green-600" />
+                    <span className="font-medium">SMTP Server sudah dikonfigurasi</span>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Konfigurasi SMTP disimpan dengan aman di server. Gunakan tombol test di bawah untuk memastikan email dapat terkirim.
+                  </p>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="test_email">Test Email</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="test_email"
+                      type="email"
+                      placeholder="Masukkan email tujuan untuk test"
+                      value={testEmailAddress}
+                      onChange={(e) => setTestEmailAddress(e.target.value)}
+                    />
+                    <Button 
+                      type="button"
+                      onClick={handleSendTestEmail}
+                      disabled={sendingTestEmail}
+                      variant="outline"
+                    >
+                      {sendingTestEmail ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Mengirim...
+                        </>
+                      ) : (
+                        <>
+                          <Send className="w-4 h-4 mr-2" />
+                          Kirim Test
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Kirim email test untuk memastikan konfigurasi SMTP bekerja dengan benar
+                  </p>
+                </div>
               </CardContent>
             </Card>
 
