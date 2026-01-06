@@ -10,7 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, DollarSign, Calendar, Printer, Clock, CheckCircle2, Edit, FileDown, Smartphone, Monitor } from "lucide-react";
+import { Loader2, DollarSign, Calendar, Printer, Clock, CheckCircle2, Edit, FileDown, Smartphone, Monitor, FileSpreadsheet } from "lucide-react";
+import * as XLSX from "xlsx";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { useSettings } from "@/hooks/useSettings";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -29,6 +30,9 @@ const Cashier = () => {
   const [selectedBooking, setSelectedBooking] = useState<any>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [exportLoading, setExportLoading] = useState(false);
 
   const [formData, setFormData] = useState({
     service_id: "",
@@ -1052,6 +1056,99 @@ const Cashier = () => {
     });
   };
 
+  // Export Transaction History to Excel
+  const handleExportExcel = async () => {
+    setExportLoading(true);
+    try {
+      let query = supabase
+        .from("transactions")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      // Apply date filters
+      if (dateFrom) {
+        query = query.gte("created_at", `${dateFrom}T00:00:00`);
+      }
+      if (dateTo) {
+        query = query.lte("created_at", `${dateTo}T23:59:59`);
+      }
+
+      const { data, error } = await query;
+
+      if (error) throw error;
+
+      if (!data || data.length === 0) {
+        toast({
+          title: "Data Kosong",
+          description: "Tidak ada transaksi pada rentang tanggal yang dipilih",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Prepare data for Excel
+      const excelData = data.map((t: any) => ({
+        "Tanggal": new Date(t.created_at).toLocaleString("id-ID", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        "Layanan": t.service_name,
+        "Pelanggan": t.customer_name || "-",
+        "No. Telepon": t.customer_phone || "-",
+        "Harga": t.price,
+        "Metode Pembayaran": t.payment_method === "cash" ? "Tunai" :
+          t.payment_method === "transfer" ? "Transfer" :
+            t.payment_method === "qris" ? "QRIS" : "Debit",
+        "Catatan": t.notes || "-",
+      }));
+
+      // Create workbook and worksheet
+      const ws = XLSX.utils.json_to_sheet(excelData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Transaksi");
+
+      // Auto-size columns
+      const colWidths = [
+        { wch: 20 }, // Tanggal
+        { wch: 30 }, // Layanan
+        { wch: 20 }, // Pelanggan
+        { wch: 15 }, // No. Telepon
+        { wch: 15 }, // Harga
+        { wch: 18 }, // Metode Pembayaran
+        { wch: 30 }, // Catatan
+      ];
+      ws["!cols"] = colWidths;
+
+      // Generate filename with date range
+      const fileName = dateFrom && dateTo
+        ? `Transaksi_${dateFrom}_to_${dateTo}.xlsx`
+        : dateFrom
+          ? `Transaksi_from_${dateFrom}.xlsx`
+          : dateTo
+            ? `Transaksi_until_${dateTo}.xlsx`
+            : `Transaksi_All.xlsx`;
+
+      // Download file
+      XLSX.writeFile(wb, fileName);
+
+      toast({
+        title: "Export Berhasil",
+        description: `${data.length} transaksi telah diexport ke Excel`,
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setExportLoading(false);
+    }
+  };
+
   const totalToday = transactions
     .filter((t) => {
       const today = new Date().toDateString();
@@ -1283,9 +1380,52 @@ const Cashier = () => {
                 </Card>
 
                 <Card>
-                  <CardHeader>
-                    <CardTitle>Riwayat Transaksi</CardTitle>
-                    <CardDescription>10 transaksi terakhir</CardDescription>
+                  <CardHeader className="pb-4">
+                    <div className="flex flex-col gap-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <CardTitle>Riwayat Transaksi</CardTitle>
+                          <CardDescription>10 transaksi terakhir</CardDescription>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3 pt-2 border-t">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm text-muted-foreground">Filter:</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            id="dateFrom"
+                            type="date"
+                            value={dateFrom}
+                            onChange={(e) => setDateFrom(e.target.value)}
+                            className="w-[140px] h-8 text-sm"
+                            placeholder="Dari"
+                          />
+                          <span className="text-muted-foreground">—</span>
+                          <Input
+                            id="dateTo"
+                            type="date"
+                            value={dateTo}
+                            onChange={(e) => setDateTo(e.target.value)}
+                            className="w-[140px] h-8 text-sm"
+                            placeholder="Sampai"
+                          />
+                        </div>
+                        <Button
+                          onClick={handleExportExcel}
+                          disabled={exportLoading}
+                          size="sm"
+                          className="h-8"
+                        >
+                          {exportLoading ? (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          ) : (
+                            <FileSpreadsheet className="mr-2 h-4 w-4" />
+                          )}
+                          Download Excel
+                        </Button>
+                      </div>
+                    </div>
                   </CardHeader>
                   <CardContent>
                     <div className="overflow-auto max-h-[600px]">
